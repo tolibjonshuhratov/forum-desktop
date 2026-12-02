@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src https://*.firebaseapp.com;">
+<title>Forum</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./css/app.css">
+<link rel="stylesheet" href="./css/cosmetics.css">
+</head>
+<body class="theme-dark fs-md">
+
+<!-- Oyna tepasi (sudrab ko'chirish joyi) -->
+<header id="titlebar"><div class="tb-title" id="tbTitle">Forum</div></header>
+
+<!-- Yuklanish -->
+<div id="splash">
+  <div class="splash-logo"><img src="./assets/logo.png" alt=""></div>
+  <div class="splash-bar"><span></span></div>
+</div>
+
+<!-- ======================= AUTH ======================= -->
+<section id="auth" class="hidden">
+  <div class="auth-bg"><div class="auth-grid"></div><div class="auth-glow"></div></div>
+  <div class="auth-wrap">
+    <div class="auth-side">
+      <div class="auth-brand"><img src="./assets/logo.png" alt=""><span>Forum</span></div>
+      <h1>IT hamjamiyati<br><span class="grad-text">bir joyda.</span></h1>
+      <p>Fikr, loyiha va tajribangizni ulashing. Dasturchilar, dizaynerlar va IT mutaxassislari bilan tanishing, obuna bo'ling va bevosita yozishing.</p>
+      <ul class="auth-points">
+        <li><i data-ico="home"></i><span>Threads uslubidagi umumiy lenta — matn, rasm, havola</span></li>
+        <li><i data-ico="chat"></i><span>Telegram kabi tezkor shaxsiy xabarlar</span></li>
+        <li><i data-ico="crown"></i><span>Premium: noyob emoji, fonlar, ism effektlari</span></li>
+      </ul>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="on" data-act="auth-tab" data-tab="login">Kirish</button>
+        <button data-act="auth-tab" data-tab="register">Akkaunt ochish</button>
+        <span class="auth-tab-ind"></span>
+      </div>
+
+      <form id="loginForm" class="auth-form" autocomplete="off">
+        <h2>Xush kelibsiz 👋</h2>
+        <p class="auth-hint">Forum (yoki LinkTalk) akkauntingiz bilan kiring</p>
+        <label class="fld"><span>Username</span><input id="loginUser" placeholder="masalan: tolibjon" spellcheck="false"></label>
+        <label class="fld"><span>Parol</span><div class="pw-wrap"><input id="loginPass" type="password" placeholder="Parolingiz"><button type="button" class="pw-eye" data-act="pw-toggle" tabindex="-1"><i data-ico="eye"></i></button></div></label>
+        <div class="form-err" id="loginErr"></div>
+        <button class="btn btn-primary btn-lg" type="submit" id="loginBtn">Kirish</button>
+      </form>
+
+      <form id="regForm" class="auth-form hidden" autocomplete="off">
+        <div class="steps"><span class="step on">1</span><i></i><span class="step" id="step2dot">2</span></div>
+        <div id="regStep1">
+          <h2>Akkaunt oching</h2>
+          <p class="auth-hint">Bir daqiqa vaqt oladi</p>
+          <label class="fld"><span>Ism</span><input id="regName" maxlength="40" placeholder="To'liq ismingiz"></label>
+          <label class="fld"><span>Username</span><div class="at-wrap"><b>@</b><input id="regUser" maxlength="20" placeholder="faqat lotin harf, raqam, _" spellcheck="false"></div><small id="regUserHint" class="fld-hint"></small></label>
+          <label class="fld"><span>Parol</span><div class="pw-wrap"><input id="regPass" type="password" placeholder="Kamida 6 belgi"><button type="button" class="pw-eye" data-act="pw-toggle" tabindex="-1"><i data-ico="eye"></i></button></div>
+            <div class="pw-meter"><span id="pwMeter"></span></div></label>
+          <div class="form-err" id="regErr1"></div>
+          <button class="btn btn-primary btn-lg" type="button" data-act="reg-next">Davom etish</button>
+        </div>
+        <div id="regStep2" class="hidden">
+          <h2>Siz kimsiz?</h2>
+          <p class="auth-hint">IT sohangizni tanlang — profil va tavsiyalarda ko'rinadi</p>
+          <div class="field-grid" id="fieldGrid"></div>
+          <div class="lvl-row" id="levelRow"></div>
+          <div class="form-err" id="regErr2"></div>
+          <div class="row gap">
+            <button class="btn btn-ghost btn-lg" type="button" data-act="reg-back">Orqaga</button>
+            <button class="btn btn-primary btn-lg grow" type="submit" id="regBtn">Akkaunt ochish</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= ILOVA ======================= -->
+<section id="app" class="hidden">
+  <nav id="rail">
+    <button class="rail-logo" data-act="nav" data-tab="home" title="Forum"><img src="./assets/logo.png" alt=""></button>
+    <div class="rail-mid">
+      <button class="rail-btn" data-act="nav" data-tab="home" data-tip="Bosh sahifa"><i data-ico="home"></i></button>
+      <button class="rail-btn" data-act="nav" data-tab="search" data-tip="Qidiruv"><i data-ico="search"></i></button>
+      <button class="rail-btn" data-act="nav" data-tab="activity" data-tip="Faollik"><i data-ico="heart"></i><span class="dot hidden" id="actDot"></span></button>
+      <button class="rail-btn" data-act="nav" data-tab="messages" data-tip="Xabarlar"><i data-ico="chat"></i><span class="cnt hidden" id="msgCnt">0</span></button>
+      <button class="rail-btn" data-act="nav" data-tab="profile" data-tip="Profil"><i data-ico="user"></i></button>
+      <button class="rail-btn rail-prem" data-act="nav" data-tab="premium" data-tip="Premium"><i data-ico="crown"></i></button>
+      <button class="rail-btn hidden" id="railAdmin" data-act="nav" data-tab="admin" data-tip="Admin panel"><i data-ico="shield"></i></button>
+    </div>
+    <div class="rail-bottom">
+      <button class="rail-compose" data-act="compose" data-tip="Yangi post (Ctrl/⌘+N)"><i data-ico="plus"></i></button>
+      <button class="rail-btn" data-act="nav" data-tab="settings" data-tip="Sozlamalar"><i data-ico="menu"></i></button>
+    </div>
+  </nav>
+
+  <main id="main">
+    <div class="view" id="view-home"></div>
+    <div class="view" id="view-search"></div>
+    <div class="view" id="view-activity"></div>
+    <div class="view" id="view-messages"></div>
+    <div class="view" id="view-profile"></div>
+    <div class="view" id="view-post"></div>
+    <div class="view" id="view-premium"></div>
+    <div class="view" id="view-admin"></div>
+    <div class="view" id="view-settings"></div>
+  </main>
+
+  <aside id="aside">
+    <div class="aside-search"><i data-ico="search"></i><input id="asideSearch" placeholder="Qidirish" spellcheck="false"></div>
+    <div class="aside-box">
+      <h3>Tavsiya etilganlar</h3>
+      <div id="suggestList"><div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div></div>
+    </div>
+    <div class="aside-prem" id="asidePrem" data-act="nav" data-tab="premium"></div>
+    <div class="aside-foot">© 2026 Forum · <a href="#" data-act="open-site">Sayt</a> · <span id="appVer"></span></div>
+  </aside>
+</section>
+
+<div id="modals"></div>
+<div id="toasts"></div>
+<div id="offline" class="hidden"><i data-ico="wifiOff"></i><span>Internet aloqasi yo'q — ulanish tiklangach davom etadi</span></div>
+
+<script src="./vendor/firebase-app-compat.js"></script>
+<script src="./vendor/firebase-auth-compat.js"></script>
+<script src="./vendor/firebase-firestore-compat.js"></script>
+<script src="./vendor/supabase.js"></script>
+<script src="./js/config.js"></script>
+<script src="./js/icons.js"></script>
+<script src="./js/core.js"></script>
+<script src="./js/cosmetics.js"></script>
+<script src="./js/auth.js"></script>
+<script src="./js/feed.js"></script>
+<script src="./js/profile.js"></script>
+<script src="./js/chat.js"></script>
+<script src="./js/activity.js"></script>
+<script src="./js/premium.js"></script>
+<script src="./js/admin.js"></script>
+<script src="./js/settings.js"></script>
+<script src="./js/boot.js"></script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+{
+  "name": "forum-desktop",
+  "productName": "Forum",
+  "version": "1.0.0",
+  "description": "Forum — IT hamjamiyati uchun desktop ilova: postlar, chat, premium.",
+  "main": "electron/main.js",
+  "author": "Forum",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "postinstall": "node scripts/vendor.js",
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "dist:win": "electron-builder --win --x64",
+    "dist:mac": "electron-builder --mac --universal",
+    "release": "electron-builder --publish always"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@supabase/supabase-js": "2.45.4",
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8",
+    "firebase": "10.12.2"
+  },
+  "build": {
+    "appId": "app.forum.desktop",
+    "productName": "Forum",
+    "copyright": "© 2026 Forum",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "app/**/*",
+      "build/trayTemplate*.png",
+      "build/tray-win.png",
+      "build/icon.png",
+      "package.json"
+    ],
+    "asar": true,
+    "publish": [
+      {
+        "provider": "github",
+        "releaseType": "release"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.social-networking",
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "artifactName": "Forum-mac.${ext}",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSUserNotificationAlertStyle": "alert",
+        "NSMicrophoneUsageDescription": "Forum ovozli xabar yozish uchun mikrofondan foydalanadi.",
+        "NSCameraUsageDescription": "Forum avatar uchun rasm olishda kameradan foydalanadi."
+      }
+    },
+    "dmg": {
+      "title": "Forum ${version}",
+      "icon": "build/icon.png",
+      "background": "build/background.png",
+      "window": {
+        "width": 660,
+        "height": 420
+      },
+      "iconSize": 112,
+      "contents": [
+        {
+          "x": 180,
+          "y": 216,
+          "type": "file"
+        },
+        {
+          "x": 480,
+          "y": 216,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Forum-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Forum",
+      "runAfterFinish": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false
+    },
+    "afterSign": "build/adhoc-sign.js"
+  }
+}

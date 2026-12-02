@@ -1,0 +1,207 @@
+rules_version = '2';
+// =====================================================================
+// Forum + LinkTalk — umumiy Firestore xavfsizlik qoidalari
+// Firebase Console → Firestore Database → Rules → hammasini almashtirib "Publish".
+// (LinkTalk sayti ham shu qoidalar bilan to'liq ishlaydi.)
+// =====================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- yordamchi funksiyalar ----------
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.token.email.split('@')[0]; }
+    function isAdmin() { return signedIn() && request.auth.token.email == 'tolibjon@linktalk.app'; }
+    function nowMs() { return request.time.toMillis(); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function perksPath(u) { return /databases/$(database)/documents/perks/$(u); }
+    function notBanned() {
+      return !exists(perksPath(me())) || get(perksPath(me())).data.get('banned', false) != true;
+    }
+
+    // ---------- Foydalanuvchilar ----------
+    match /users/{u} {
+      allow read: if signedIn();
+      allow create: if signedIn() && me() == u && request.resource.data.username == u
+                    && request.resource.data.get('followersCount', 0) == 0
+                    && request.resource.data.get('followingCount', 0) == 0;
+      allow update: if isAdmin()
+        // o'zi: id/username/createdAt/followersCount ni o'zgartira olmaydi, followingCount faqat ±1
+        || (signedIn() && me() == u
+            && !changed().hasAny(['id', 'username', 'createdAt', 'followersCount'])
+            && (!changed().hasAny(['followingCount'])
+                || math.abs(request.resource.data.followingCount - resource.data.get('followingCount', 0)) == 1))
+        // boshqalar: faqat followersCount ±1 (obuna bo'lish)
+        || (signedIn()
+            && changed().hasOnly(['followersCount'])
+            && math.abs(request.resource.data.followersCount - resource.data.get('followersCount', 0)) == 1);
+      allow delete: if isAdmin();
+
+      match /followers/{f} {
+        allow read: if signedIn();
+        allow write: if signedIn() && me() == f;
+      }
+      match /following/{t} {
+        allow read: if signedIn();
+        allow write: if signedIn() && me() == u;
+      }
+      // Forum: saqlangan postlar (faqat egasi)
+      match /saved/{p} {
+        allow read, write: if signedIn() && me() == u;
+      }
+    }
+
+    // ---------- Forum: postlar ----------
+    match /posts/{p} {
+      allow read: if signedIn();
+      allow create: if signedIn() && notBanned()
+        && request.resource.data.author == me()
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.get('images', []).size() <= 4
+        && request.resource.data.get('likesCount', 0) == 0
+        && request.resource.data.get('repliesCount', 0) == 0;
+      allow update: if isAdmin()
+        // muallif: matn, rasm, havola, teglarni tahrirlaydi
+        || (signedIn() && notBanned() && resource.data.author == me()
+            && changed().hasOnly(['text', 'images', 'link', 'tags', 'editedAt'])
+            && request.resource.data.text.size() <= 1000
+            && request.resource.data.get('images', []).size() <= 4)
+        // like soni: faqat o'z like hujjati bilan birga ±1
+        || (signedIn() && changed().hasOnly(['likesCount']) && likeDelta(p))
+        // javoblar soni ±1
+        || (signedIn() && changed().hasOnly(['repliesCount'])
+            && math.abs(request.resource.data.repliesCount - resource.data.get('repliesCount', 0)) == 1);
+      allow delete: if isAdmin() || (signedIn() && resource.data.author == me());
+
+      match /likes/{u} {
+        allow read: if signedIn();
+        allow create, delete: if signedIn() && me() == u;
+      }
+      match /replies/{r} {
+        allow read: if signedIn();
+        allow create: if signedIn() && notBanned()
+          && request.resource.data.author == me()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 500;
+        allow delete: if isAdmin() || (signedIn() && (resource.data.author == me()
+          || get(/databases/$(database)/documents/posts/$(p)).data.author == me()));
+      }
+    }
+    function likeDelta(p) {
+      let d = request.resource.data.likesCount - resource.data.get('likesCount', 0);
+      let path = /databases/$(database)/documents/posts/$(p)/likes/$(me());
+      return (d == 1 && !exists(path) && existsAfter(path))
+          || (d == -1 && exists(path) && !existsAfter(path));
+    }
+
+    // ---------- Forum: bildirishnomalar ----------
+    match /notifications/{u}/items/{i} {
+      allow read, delete: if signedIn() && me() == u;
+      allow create: if signedIn() && u != me()
+        && request.resource.data.from == me()
+        && request.resource.data.type in ['like', 'reply', 'follow', 'mention', 'system']
+        && (request.resource.data.type != 'system' || isAdmin());
+      allow update: if signedIn() && (
+        (me() == u && changed().hasOnly(['read']))
+        || (resource.data.from == me() && request.resource.data.from == me() && request.resource.data.type != 'system'));
+    }
+
+    // ---------- Premium / VC / galochka / kosmetika ----------
+    // Admin hamma narsani yoza oladi. Foydalanuvchi:
+    //  1) klassik (bepul) fonni har doim tanlay oladi;
+    //  2) Premium faol bo'lsa: emoji, istalgan fon, ism effekti, avatar halqasi;
+    //  3) VC evaziga Premium sotib oladi — faqat Premium FAOL BO'LMAGANDA (ikki marta to'lov yo'q).
+    match /perks/{u} {
+      allow read: if signedIn();
+      allow create: if isAdmin()
+        || (signedIn() && me() == u
+            && request.resource.data.keys().hasOnly(['emoji', 'bg', 'nameFx', 'ring'])
+            && request.resource.data.get('emoji', '') == ''
+            && request.resource.data.get('nameFx', '') == ''
+            && request.resource.data.get('ring', '') == ''
+            && request.resource.data.get('bg', '') in freeBgs());
+      allow update: if isAdmin()
+        || (signedIn() && me() == u && (
+             ( changed().hasOnly(['emoji', 'bg', 'nameFx', 'ring'])
+               && (resource.data.get('premiumUntil', 0) > nowMs() || freeChange()) )
+             || ( changed().hasOnly(['vc', 'premiumUntil']) && validPurchase() )
+           ));
+      allow delete: if isAdmin();
+    }
+    function freeBgs() {
+      return ['', 'c-graphite', 'c-ocean', 'c-forest', 'c-rose', 'c-sand', 'c-dusk', 'c-mint', 'c-mono'];
+    }
+    function freeChange() {
+      let k = changed();
+      let n = request.resource.data;
+      return (!k.hasAny(['emoji']) || n.get('emoji', '') == '')
+          && (!k.hasAny(['nameFx']) || n.get('nameFx', '') == '')
+          && (!k.hasAny(['ring']) || n.get('ring', '') == '')
+          && (!k.hasAny(['bg']) || n.get('bg', '') in freeBgs());
+    }
+    function validPurchase() {
+      let d = resource.data;
+      let n = request.resource.data;
+      let cost = d.get('vc', 0) - n.vc;
+      let add = n.premiumUntil - nowMs();
+      let tol = 600000; // soat farqi uchun 10 daqiqagacha
+      return d.get('premiumUntil', 0) <= nowMs()   // premium faol bo'lmasligi shart
+        && n.vc >= 0
+        && ( (cost == 100  && math.abs(add - 604800000)   <= tol)
+          || (cost == 500  && math.abs(add - 2592000000)  <= tol)
+          || (cost == 6000 && math.abs(add - 31536000000) <= tol) );
+    }
+
+    // ---------- Onlayn holat ----------
+    match /presence/{u} {
+      allow read: if signedIn();
+      allow write: if signedIn() && me() == u;
+    }
+
+    // ---------- Hisoblagich (foydalanuvchi ID) ----------
+    match /meta/{m} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.resource.data.value == (resource == null ? 100001 : resource.data.value + 1);
+    }
+
+    // ---------- Shaxsiy chatlar ----------
+    match /chats/{c} {
+      allow read: if signedIn() && (me() in resource.data.participants || isAdmin());
+      allow create: if signedIn() && me() in request.resource.data.participants;
+      allow update: if signedIn() && me() in resource.data.participants;
+      allow delete: if isAdmin();
+
+      match /messages/{m} {
+        function chat() { return get(/databases/$(database)/documents/chats/$(c)).data; }
+        allow read: if signedIn() && (me() in chat().participants || isAdmin());
+        allow create: if signedIn() && request.resource.data.from == me() && me() in chat().participants;
+        // Forum: o'z xabarini tahrirlash va reaksiyalar
+        allow update: if signedIn() && me() in chat().participants && (
+          (resource.data.from == me() && changed().hasOnly(['content', 'editedAt']) && resource.data.type == 'text')
+          || changed().hasOnly(['reactions']));
+        allow delete: if signedIn() && (resource.data.from == me() || isAdmin());
+      }
+    }
+
+    // ---------- Guruhlar (LinkTalk) ----------
+    match /groups/{g} {
+      allow read: if signedIn() && (me() in resource.data.members || isAdmin());
+      allow create: if signedIn() && me() in request.resource.data.members;
+      allow update: if signedIn() && me() in resource.data.members;
+      allow delete: if isAdmin();
+
+      match /messages/{m} {
+        allow read: if signedIn() && (me() in get(/databases/$(database)/documents/groups/$(g)).data.members || isAdmin());
+        allow create: if signedIn() && request.resource.data.from == me()
+                      && me() in get(/databases/$(database)/documents/groups/$(g)).data.members;
+        allow delete: if signedIn() && (resource.data.from == me() || isAdmin());
+      }
+    }
+
+    // ---------- Qo'ng'iroq signallari (LinkTalk) ----------
+    match /signals/{s} {
+      allow create: if signedIn() && request.resource.data.from == me();
+      allow read, delete: if signedIn() && (resource.data.to == me() || resource.data.from == me());
+    }
+  }
+}
