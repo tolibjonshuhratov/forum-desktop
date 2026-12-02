@@ -33,7 +33,7 @@ async function renderSettings(view) {
     ${DESKTOP ? `<div class="set-group"><h4>Desktop</h4>
       <div class="set-row"><div class="s-ico">${ico('zap')}</div><div class="s-txt"><b>Kompyuter yonganda ishga tushsin</b><span>Forum fonda ochilib, xabarlarni darhol yetkazadi</span></div>${sw(ds.launchAtLogin, 'desk-sw', 'launchAtLogin')}</div>
       ${isWin ? `<div class="set-row"><div class="s-ico">${ico('monitor')}</div><div class="s-txt"><b>Yopganda trayda qolsin</b><span>Oyna yopilsa ham bildirishnomalar keladi</span></div>${sw(ds.closeToTray, 'desk-sw', 'closeToTray')}</div>` : `<div class="set-row"><div class="s-ico">${ico('monitor')}</div><div class="s-txt"><b>Menu bar</b><span>Forum yuqoridagi menu bar'da doim mavjud — oynani yopsangiz ham xabarlar keladi</span></div></div>`}
-      <div class="set-row"><div class="s-ico">${ico('download')}</div><div class="s-txt"><b>Versiya ${esc(info.version)}</b><span id="updTxt">Yangilanishlarni tekshirish</span></div><button class="btn btn-soft btn-sm" data-act="check-update">Tekshirish</button></div>
+      <div class="set-row"><div class="s-ico">${ico('download')}</div><div class="s-txt"><b>Versiya ${esc(info.version)}</b><span id="updTxt">${updateRowText(S.update)}</span></div><button class="btn btn-soft btn-sm" id="updBtn" data-act="check-update">Tekshirish</button></div>
     </div>` : ''}
     <div class="set-group"><h4>Akkaunt</h4>
       <div class="set-row click" data-act="edit-profile"><div class="s-ico">${ico('user')}</div><div class="s-txt"><b>Profilni tahrirlash</b><span>@${esc(S.me.username)} · ${esc(S.me.id || '')}</span></div>${ico('chevR')}</div>
@@ -42,6 +42,7 @@ async function renderSettings(view) {
     </div>
     <p class="dim" style="text-align:center;font-size:.82em;margin-top:20px">Forum ${esc(info.version)} · LinkTalk akkauntlari bilan mos · ❤️ bilan O'zbekistonda</p>
   </div>`;
+  if (DESKTOP) renderUpdateUi(S.update, true);
 }
 act('pref', (el) => { setPref(el.dataset.k, el.dataset.v); renderSettings(); });
 act('pref-sw', (el) => { const k = el.dataset.k; setPref(k, !getPrefs()[k]); renderSettings(); });
@@ -57,9 +58,7 @@ act('test-notif', () => {
 });
 act('check-update', async () => {
   const t = $('#updTxt'); if (t) t.textContent = 'Tekshirilmoqda…';
-  const r = await DESKTOP.checkUpdate();
-  if (!t) return;
-  if (!r) t.textContent = 'Tekshirib bo\'lmadi (repo sozlanmagan yoki internet yo\'q)';
+  await DESKTOP.checkUpdate();
 });
 act('logout', () => doLogout());
 act('change-pass', () => {

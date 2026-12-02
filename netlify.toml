@@ -1,0 +1,14 @@
+# Netlify GitHub'ga ulanganda: har bir push'da jonli yangilanish to'plami yig'iladi
+[build]
+  command = "node scripts/build-live.js"
+  publish = "website"
+
+[[headers]]
+  for = "/live/*"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Access-Control-Allow-Origin = "*"
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

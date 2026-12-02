@@ -127,15 +127,11 @@ if (DESKTOP) {
   });
   DESKTOP.onSystemTheme(() => applyPrefs());
   DESKTOP.onResume(() => { if (S.me) db.collection('presence').doc(S.me.username).set({ online: true, ts: now() }).catch(() => {}); });
-  DESKTOP.onUpdate((u) => {
-    const t = $('#updTxt');
-    if (u.status === 'available') {
-      if (t) t.innerHTML = `Yangi versiya: <b>v${esc(u.latest)}</b> — <a href="#" data-act="ext" data-url="${esc(u.url)}">yuklab olish</a>`;
-      toast(`Forum v${u.latest} chiqdi`, 'Yuklab olish uchun bosing', 'ok', () => openExternal(u.url));
-    } else if (t) {
-      t.textContent = u.status === 'latest' ? `Sizda eng so'nggi versiya ✓` : u.status === 'not-configured' ? 'GitHub repo hali sozlanmagan (electron/config.js)' : 'Tekshirib bo\'lmadi';
-    }
+  DESKTOP.onUpdate((u) => { S.update = u; renderUpdateUi(u); });
+  DESKTOP.onLiveReady(() => {
+    toast("Forum yangilandi ✨", "Yangi o'zgarishlarni ko'rish uchun bosing", 'ok', () => DESKTOP.applyLive());
   });
+  setTimeout(() => DESKTOP.updateState && DESKTOP.updateState().then(st => { if (st && st.shell) { S.update = st.shell; renderUpdateUi(st.shell, true); } }), 3000);
 } else {
   addEventListener('focus', () => { S.focused = true; });
   addEventListener('blur', () => { S.focused = false; });
@@ -153,3 +149,34 @@ document.addEventListener('keydown', (e) => {
   else if (k === ',') { e.preventDefault(); go('settings'); }
   else if (tabs[k] && !e.shiftKey && !e.altKey) { e.preventDefault(); go(tabs[k]); }
 });
+
+/* ---------------- yangilanish oynasi ---------------- */
+let UPDATE_PROMPTED = null;
+function updateRowText(u) {
+  if (!u) return "Yangilanishlarni tekshirish";
+  if (u.status === 'downloading') return `v${esc(u.latest)} yuklanmoqda… ${u.progress || 0}%`;
+  if (u.status === 'ready') return `v${esc(u.latest)} tayyor — o'rnatish uchun "Yangilash" ni bosing`;
+  if (u.status === 'latest') return "Sizda eng so'nggi versiya ✓";
+  if (u.status === 'not-configured') return 'GitHub repo sozlanmagan (electron/config.js)';
+  if (u.status === 'error') return "Tekshirib bo'lmadi, keyinroq qayta urinadi";
+  return 'Yangilanishlarni tekshirish';
+}
+function renderUpdateUi(u, silent) {
+  const t = $('#updTxt'); if (t) t.innerHTML = updateRowText(u);
+  const b = $('#updBtn');
+  if (b) { b.textContent = u && u.status === 'ready' ? 'Yangilash' : 'Tekshirish'; b.dataset.act = u && u.status === 'ready' ? 'install-update' : 'check-update'; b.className = 'btn btn-sm ' + (u && u.status === 'ready' ? 'btn-primary' : 'btn-soft'); }
+  if (u && u.status === 'ready' && UPDATE_PROMPTED !== u.latest && S.booted) { UPDATE_PROMPTED = u.latest; showUpdateModal(u); }
+}
+function showUpdateModal(u) {
+  const m = openModal(`<div class="psheet" style="--g:#3d8bff">
+    <div class="big"><img src="./assets/logo.png" style="width:84px;height:84px;border-radius:22px" alt=""></div>
+    <h3>Forum v${esc(u.latest)} tayyor 🎉</h3>
+    <p>Yangi versiya yuklab olindi. "Yangilash" ni bossangiz, Forum yopiladi, yangilanadi va o'zi qayta ochiladi. Ma'lumotlaringiz saqlanib qoladi.</p>
+    <div class="row gap"><button class="btn btn-soft btn-lg" data-act="close-modal">Keyinroq</button><button class="btn btn-primary btn-lg" id="updGo">${ico('download')}Yangilash</button></div></div>`, 'sm');
+  m.querySelector('#updGo').addEventListener('click', async () => {
+    const btn = m.querySelector('#updGo'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+    const ok = await DESKTOP.installUpdate();
+    if (!ok) { btn.disabled = false; btn.textContent = 'Yangilash'; toast("O'rnatib bo'lmadi", "Saytdan yangi versiyani yuklab oling", 'err'); }
+  });
+}
+act('install-update', () => { if (S.update && S.update.status === 'ready') showUpdateModal(S.update); });

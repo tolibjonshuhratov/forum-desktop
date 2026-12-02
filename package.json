@@ -1,7 +1,7 @@
 {
   "name": "forum-desktop",
   "productName": "Forum",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Forum — IT hamjamiyati uchun desktop ilova: postlar, chat, premium.",
   "main": "electron/main.js",
   "author": "Forum",
@@ -39,12 +39,6 @@
       "package.json"
     ],
     "asar": true,
-    "publish": [
-      {
-        "provider": "github",
-        "releaseType": "release"
-      }
-    ],
     "mac": {
       "category": "public.app-category.social-networking",
       "icon": "build/icon.png",
@@ -116,5 +110,8 @@
       "deleteAppDataOnUninstall": false
     },
     "afterSign": "build/adhoc-sign.js"
+  },
+  "forum": {
+    "minShell": "1.2.0"
   }
 }

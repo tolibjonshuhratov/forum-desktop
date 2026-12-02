@@ -1,0 +1,222 @@
+/* =====================================================================
+   Forum — yangilanish tizimi
+   1) JONLI yangilanish (kichik o'zgarishlar): ilovaning ichki qismi (app/)
+      saytdan (SITE_URL/live/) yuklab olinadi va o'zi qo'llanadi.
+      Hech narsa o'rnatilmaydi.
+   2) KATTA yangilanish (yangi .exe/.dmg): GitHub Releases'dan fonda yuklanadi,
+      foydalanuvchi "Yangilash" ni bosadi → ilova yopiladi, yangilanadi va
+      o'zi qayta ochiladi. Windows ham, macOS ham (imzosiz) ishlaydi.
+   ===================================================================== */
+const { app, net, Notification } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+const { spawn } = require('child_process');
+
+const IS_MAC = process.platform === 'darwin';
+const IS_WIN = process.platform === 'win32';
+
+let ctx = null;          // { getWin, config, iconPath, showWindow, setQuitting }
+let state = { status: 'idle' };      // katta yangilanish holati
+let liveState = { version: null, pending: null };
+
+function send(ch, data) { const w = ctx && ctx.getWin(); if (w && !w.isDestroyed()) w.webContents.send(ch, data); }
+function cmpVersion(a, b) {
+  const pa = String(a).replace(/^v/, '').split('.').map(Number);
+  const pb = String(b).replace(/^v/, '').split('.').map(Number);
+  for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0); }
+  return 0;
+}
+function sha256(buf) { return crypto.createHash('sha256').update(buf).digest('hex'); }
+
+/* ======================= 1) JONLI YANGILANISH ======================= */
+const LIVE_DIR = () => path.join(app.getPath('userData'), 'live');
+function readCurrentLive() {
+  try { return JSON.parse(fs.readFileSync(path.join(LIVE_DIR(), 'current.json'), 'utf8')); } catch (e) { return null; }
+}
+/* Oyna qaysi index.html ni ochishi kerak: jonli versiya (bo'lsa) yoki ichki nusxa */
+function resolveIndex(bundledIndex) {
+  const cur = readCurrentLive();
+  if (cur && cur.version && (!cur.minShell || cmpVersion(app.getVersion(), cur.minShell) >= 0)) {
+    const idx = path.join(LIVE_DIR(), cur.version, 'index.html');
+    if (fs.existsSync(idx)) { liveState.version = cur.version; return idx; }
+  }
+  liveState.version = null;
+  return bundledIndex;
+}
+async function fetchBuf(url) {
+  const res = await net.fetch(url, { cache: 'no-store', headers: { 'User-Agent': 'Forum-Desktop' } });
+  if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + url);
+  return Buffer.from(await res.arrayBuffer());
+}
+let liveBusy = false;
+async function checkLive() {
+  const site = ctx.config.SITE_URL;
+  if (!site || liveBusy) return;
+  liveBusy = true;
+  try {
+    const manifest = JSON.parse((await fetchBuf(`${site}/live/manifest.json?t=${Date.now()}`)).toString('utf8'));
+    if (!manifest.version || !manifest.files) return;
+    if (manifest.minShell && cmpVersion(app.getVersion(), manifest.minShell) < 0) return; // katta yangilanish kerak
+    const cur = readCurrentLive();
+    if ((cur && cur.version === manifest.version) || liveState.pending === manifest.version) return;
+    const dir = path.join(LIVE_DIR(), manifest.version);
+    const tmp = dir + '.tmp';
+    fs.rmSync(tmp, { recursive: true, force: true });
+    const prevDir = cur ? path.join(LIVE_DIR(), cur.version) : null;
+    const prevFiles = (cur && cur.files) || {};
+    for (const [rel, hash] of Object.entries(manifest.files)) {
+      if (rel.includes('..')) throw new Error('bad path');
+      const out = path.join(tmp, rel);
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      // o'zgarmagan fayllar qayta yuklanmaydi
+      if (prevDir && prevFiles[rel] === hash && fs.existsSync(path.join(prevDir, rel))) { fs.copyFileSync(path.join(prevDir, rel), out); continue; }
+      const buf = await fetchBuf(`${site}/live/${rel.split('/').map(encodeURIComponent).join('/')}?v=${manifest.version}`);
+      if (sha256(buf) !== hash) throw new Error('hash mismatch ' + rel);
+      fs.writeFileSync(out, buf);
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.renameSync(tmp, dir);
+    fs.writeFileSync(path.join(LIVE_DIR(), 'current.json'), JSON.stringify({ version: manifest.version, minShell: manifest.minShell || null, files: manifest.files, at: Date.now() }));
+    liveState.pending = manifest.version;
+    // eski versiyalarni tozalash (oxirgi 2 tasi qoladi)
+    try {
+      const keep = new Set([manifest.version, cur && cur.version]);
+      for (const d of fs.readdirSync(LIVE_DIR())) {
+        if (d === 'current.json' || keep.has(d)) continue;
+        fs.rmSync(path.join(LIVE_DIR(), d), { recursive: true, force: true });
+      }
+    } catch (e) {}
+    applyLiveIfIdle();
+  } catch (e) {
+    console.warn('[live]', e.message);
+  } finally { liveBusy = false; }
+}
+/* Foydalanuvchi ilovadan foydalanmayotgan bo'lsa — darhol, aks holda xabar berib qo'yamiz */
+function applyLiveIfIdle() {
+  const w = ctx.getWin();
+  if (!liveState.pending || !w || w.isDestroyed()) return;
+  if (!w.isVisible() || !w.isFocused()) applyLive();
+  else send('live-ready', { version: liveState.pending });
+}
+function applyLive() {
+  const w = ctx.getWin();
+  if (!w || w.isDestroyed()) return;
+  liveState.pending = null;
+  w.loadFile(resolveIndex(ctx.bundledIndex));
+}
+
+/* ======================= 2) KATTA YANGILANISH ======================= */
+async function checkShell(manual) {
+  const repo = ctx.config.GITHUB_REPO;
+  if (!repo || repo.startsWith('YOUR_')) { if (manual) send('update', { status: 'not-configured' }); return null; }
+  if (state.status === 'downloading' || state.status === 'ready') { send('update', state); return state; }
+  try {
+    const res = await net.fetch(`https://api.github.com/repos/${repo}/releases?per_page=10`, { headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'Forum-Desktop' } });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const list = await res.json();
+    const want = IS_MAC ? /\.dmg$/i : /\.exe$/i;
+    // fayli bor eng yangi reliz (fayli hali yuklanmagan relizlar o'tkazib yuboriladi)
+    const rel = list.filter(r => !r.draft && !r.prerelease)
+      .map(r => ({ r, a: (r.assets || []).find(a => want.test(a.name)) }))
+      .filter(x => x.a)
+      .sort((x, y) => cmpVersion(y.r.tag_name, x.r.tag_name))[0];
+    if (!rel || cmpVersion(rel.r.tag_name, app.getVersion()) <= 0) {
+      state = { status: 'latest', current: app.getVersion() };
+      if (manual) send('update', state);
+      return state;
+    }
+    downloadShell(rel.r.tag_name.replace(/^v/, ''), rel.a);
+    return state;
+  } catch (e) {
+    if (manual) send('update', { status: 'error', message: String(e.message || e) });
+    return null;
+  }
+}
+async function downloadShell(version, asset) {
+  const dir = path.join(app.getPath('userData'), 'updates');
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, asset.name);
+  state = { status: 'downloading', latest: version, current: app.getVersion(), progress: 0 };
+  send('update', state);
+  try {
+    if (fs.existsSync(file) && fs.statSync(file).size === asset.size) { /* allaqachon yuklangan */ }
+    else {
+      const res = await net.fetch(asset.browser_download_url, { headers: { 'User-Agent': 'Forum-Desktop' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const total = Number(res.headers.get('content-length')) || asset.size || 0;
+      const out = fs.createWriteStream(file + '.part');
+      const reader = res.body.getReader();
+      let got = 0, lastSent = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        got += value.length;
+        if (!out.write(Buffer.from(value))) await new Promise(r => out.once('drain', r));
+        if (total && Date.now() - lastSent > 400) { lastSent = Date.now(); state.progress = Math.round(got / total * 100); send('update', state); }
+      }
+      await new Promise((r, j) => out.end(e => e ? j(e) : r()));
+      if (asset.size && fs.statSync(file + '.part').size !== asset.size) throw new Error('size mismatch');
+      fs.renameSync(file + '.part', file);
+    }
+    state = { status: 'ready', latest: version, current: app.getVersion(), file };
+    send('update', state);
+    const w = ctx.getWin();
+    if (Notification.isSupported() && (!w || !w.isFocused())) {
+      const n = new Notification({ title: `Forum v${version} tayyor`, body: 'Yangilash uchun bosing — ilova o\'zi qayta ochiladi.', icon: IS_WIN ? ctx.iconPath('icon-win-256.png') : undefined });
+      n.on('click', () => { ctx.showWindow(); send('update', state); });
+      n.show();
+    }
+  } catch (e) {
+    state = { status: 'error', message: String(e.message || e) };
+    send('update', state);
+  }
+}
+function installShell() {
+  if (state.status !== 'ready' || !state.file) return false;
+  const file = state.file;
+  if (IS_WIN) {
+    // NSIS: jim o'rnatish, tugagach ilovani o'zi ochadi
+    spawn(file, ['/S', '--updated', '--force-run'], { detached: true, stdio: 'ignore' }).unref();
+  } else if (IS_MAC) {
+    const appPath = path.resolve(process.execPath, '../../..'); // .../Forum.app
+    if (!appPath.endsWith('.app') || appPath.startsWith('/Volumes/') || appPath.includes('AppTranslocation')) {
+      // ilova Applications'dan ochilmagan — DMG ni ochib beramiz
+      spawn('open', [file], { detached: true, stdio: 'ignore' }).unref();
+      return true;
+    }
+    const script = path.join(app.getPath('userData'), 'updates', 'install.sh');
+    fs.writeFileSync(script, [
+      '#!/bin/bash',
+      'PID="$1"; DMG="$2"; APP="$3"',
+      'for i in $(seq 1 120); do kill -0 "$PID" 2>/dev/null || break; sleep 0.5; done',
+      'MNT=$(mktemp -d /tmp/forumupd.XXXXXX)',
+      'if ! hdiutil attach "$DMG" -nobrowse -noautoopen -quiet -mountpoint "$MNT"; then open "$DMG"; exit 1; fi',
+      'NEW=$(ls -d "$MNT"/*.app 2>/dev/null | head -n 1)',
+      'if [ -n "$NEW" ]; then',
+      '  rm -rf "$APP.old"',
+      '  if mv "$APP" "$APP.old" && cp -R "$NEW" "$APP"; then rm -rf "$APP.old"; else rm -rf "$APP"; mv "$APP.old" "$APP"; fi',
+      '  xattr -cr "$APP" 2>/dev/null',
+      'fi',
+      'hdiutil detach "$MNT" -quiet || hdiutil detach "$MNT" -force -quiet',
+      'open "$APP"'
+    ].join('\n'), { mode: 0o755 });
+    spawn('/bin/bash', [script, String(process.pid), file, appPath], { detached: true, stdio: 'ignore' }).unref();
+  } else {
+    return false;
+  }
+  setTimeout(() => { ctx.setQuitting(); app.quit(); }, 300);
+  return true;
+}
+
+function init(c) {
+  ctx = c;
+  setTimeout(() => checkLive(), 4000);
+  setInterval(() => checkLive(), 20 * 60 * 1000);
+  setTimeout(() => checkShell(false), 9000);
+  setInterval(() => checkShell(false), 3 * 60 * 60 * 1000);
+}
+module.exports = {
+  init, resolveIndex, checkLive, checkShell, installShell, applyLive, applyLiveIfIdle,
+  getState: () => ({ shell: state, live: { version: liveState.version, pending: liveState.pending } })
+};

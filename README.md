@@ -143,3 +143,17 @@ node scripts/gen-assets.js
 ```
 
 Bu ilova ikonkasi, macOS menu bar ikonkasi, Windows tray, DMG foni va sayt rasmlarini qayta yaratadi. Windows `.ico` uchun: `convert build/icon-win-256.png -define icon:auto-resize=256,128,64,48,32,16 build/icon.ico`.
+
+---
+
+## Yangilanishlar qanday ishlaydi (v1.2.0 dan boshlab)
+
+**Kichik o'zgarishlar (app/ papkasi: dizayn, emoji, fonlar, bo'limlar):**
+GitHub Desktop'da Commit → Push qilasiz, xolos. Netlify saytni o'zi qayta yig'adi (`scripts/build-live.js`),
+foydalanuvchilarning ilovasi 20 daqiqa ichida (yoki ochilganda) yangilikni o'zi yuklab, o'zi qo'llaydi.
+Hech kim hech narsa o'rnatmaydi.
+
+**Katta o'zgarishlar (electron/ papkasi: oyna, menu bar, bildirishnoma tizimi):**
+`package.json` dagi `forum.minShell` ni yangi versiyaga oshiring, Push qiling va yangi Release (`v1.3.0` …) chiqaring.
+Ilovalar yangi versiyani fonda yuklab oladi va "Yangilash" oynasini ko'rsatadi:
+bosilganda Forum yopiladi, yangilanadi va o'zi qayta ochiladi (Windows va macOS).

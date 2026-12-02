@@ -13,6 +13,7 @@ const {
 const path = require('path');
 const fs = require('fs');
 const CONFIG = require('./config');
+const updater = require('./updater');
 
 const IS_MAC = process.platform === 'darwin';
 const IS_WIN = process.platform === 'win32';
@@ -98,7 +99,7 @@ function createWindow() {
   });
   if (b.maximized) win.maximize();
 
-  win.loadFile(path.join(ROOT, 'app', 'index.html'));
+  win.loadFile(updater.resolveIndex(path.join(ROOT, 'app', 'index.html')));
 
   win.once('ready-to-show', () => {
     win.show();
@@ -123,7 +124,8 @@ function createWindow() {
   win.on('move', debounce(saveBounds, 400));
 
   win.on('focus', () => { if (IS_WIN) win.flashFrame(false); win.webContents.send('window-focus', true); });
-  win.on('blur', () => win.webContents.send('window-focus', false));
+  win.on('blur', () => { win.webContents.send('window-focus', false); setTimeout(() => updater.applyLiveIfIdle(), 1500); });
+  win.on('hide', () => updater.applyLiveIfIdle());
 
   win.on('close', (e) => {
     if (quitting) return;
@@ -274,36 +276,8 @@ function cmpVersion(a, b) {
   return 0;
 }
 
-/* ---------------- yangilanish (GitHub Releases) ---------------- */
-let lastUpdateInfo = null;
-async function checkForUpdate(manual) {
-  if (!CONFIG.GITHUB_REPO || CONFIG.GITHUB_REPO.startsWith('YOUR_')) {
-    if (manual) win && win.webContents.send('update', { status: 'not-configured' });
-    return null;
-  }
-  try {
-    const res = await net.fetch(`https://api.github.com/repos/${CONFIG.GITHUB_REPO}/releases/latest`, {
-      headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'Forum-Desktop' }
-    });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const rel = await res.json();
-    const latest = (rel.tag_name || '').replace(/^v/, '');
-    const current = app.getVersion();
-    const asset = (rel.assets || []).find((a) => IS_MAC ? a.name.endsWith('.dmg') : a.name.endsWith('.exe'));
-    lastUpdateInfo = { latest, current, url: asset ? asset.browser_download_url : rel.html_url, page: rel.html_url, notes: rel.body || '' };
-    const available = latest && cmpVersion(latest, current) > 0;
-    win && win.webContents.send('update', { status: available ? 'available' : 'latest', ...lastUpdateInfo });
-    if (available && Notification.isSupported() && !manual) {
-      const n = new Notification({ title: 'Forum yangilandi: v' + latest, body: 'Yangi versiyani yuklab olish uchun bosing.', icon: iconPath('icon.png') });
-      n.on('click', () => openExternalSafe(lastUpdateInfo.url));
-      n.show();
-    }
-    return lastUpdateInfo;
-  } catch (e) {
-    if (manual) win && win.webContents.send('update', { status: 'error', message: String(e.message || e) });
-    return null;
-  }
-}
+/* ---------------- yangilanish (electron/updater.js) ---------------- */
+function checkForUpdate(manual) { updater.checkLive(); return updater.checkShell(manual); }
 
 /* ---------------- havola oldindan ko'rinishi ---------------- */
 const previewCache = new Map();
@@ -418,6 +392,9 @@ function registerIpc() {
   ipcMain.on('open-external', (_e, url) => openExternalSafe(url));
   ipcMain.handle('link-preview', (_e, url) => linkPreview(url));
   ipcMain.handle('update:check', () => checkForUpdate(true));
+  ipcMain.handle('update:install', () => updater.installShell());
+  ipcMain.handle('update:state', () => updater.getState());
+  ipcMain.on('live:apply', () => updater.applyLive());
 }
 
 /* ---------------- ishga tushirish ---------------- */
@@ -442,8 +419,11 @@ app.whenReady().then(() => {
   nativeTheme.on('updated', () => win && win.webContents.send('system-theme', nativeTheme.shouldUseDarkColors ? 'dark' : 'light'));
   powerMonitor.on('resume', () => win && win.webContents.send('resume'));
 
-  setTimeout(() => checkForUpdate(false), 8000);
-  setInterval(() => checkForUpdate(false), 6 * 60 * 60 * 1000);
+  updater.init({
+    getWin: () => win, config: CONFIG, iconPath, showWindow,
+    setQuitting: () => { quitting = true; },
+    bundledIndex: path.join(ROOT, 'app', 'index.html')
+  });
 
   app.on('activate', () => showWindow());
 });
