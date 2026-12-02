@@ -60,7 +60,7 @@ const EMOJI_DEFS = [
   {id:'moon',    n:'Oy',         cat:'classic', glow:'#b8c7ff', f:u=>SH.moon(u,'#fff6c9','#cdd6ff')},
   {id:'sun',     n:'Quyosh',     cat:'classic', glow:'#ffb02e', f:u=>SH.sun(u,'#ffe066','#ff9f1c')},
   {id:'snow',    n:'Qor parchasi',cat:'classic',glow:'#7fdcff', f:u=>SH.snow(u,'#d9f6ff','#5cc8ff')},
-  {id:'flower',  n:'Gul',        cat:'classic', glow:'#ff8fc7', f:u=>SH.flower(u,'#ffc2e2','#ff5fae')},
+  {id:'flower',  n:'Gul',        cat:'classic', glow:'#ff8fc7', f:u=>SH.flower(u,'#fff3b0','#f5a524')},
   // PREMIUM
   {id:'crown',   n:'Toj',        cat:'premium', glow:'#ffc83d', f:u=>SH.crown(u,'#ffe27a','#f59e0b')},
   {id:'trophy',  n:'Kubok',      cat:'premium', glow:'#ffc83d', f:u=>SH.trophy(u,'#ffe27a','#d98a00')},
@@ -79,9 +79,7 @@ const EMOJI_DEFS = [
   {id:'frostfire',n:'Muz olovi', cat:'legend', glow:'#46d9ff', anim:'flicker', f:u=>SH.flame(u,'#2a6bff','#46d9ff','#e6fbff')},
   {id:'aurora',  n:'Shafaq',     cat:'legend', glow:'#5effc4', anim:'float',   f:u=>SH.orb(u,'#9dffe3','#2a7bff',`<g opacity=".55">${[0,1,2].map(i=>`<ellipse cx="16" cy="16" rx="12" ry="${3+i*2}" fill="none" stroke="#fff" stroke-width="1.2" transform="rotate(${i*60} 16 16)">${SPIN(6+i*2)}</ellipse>`).join('')}</g>`)},
   {id:'galaxy',  n:'Galaktika',  cat:'legend', glow:'#9a6bff', anim:'float',   f:u=>`<defs>${rg(u,'a','#6a3df0','#0b0626')}</defs><circle cx="16" cy="16" r="13" fill="url(#${u}a)"/><g>${SPIN(8)}<path d="M16 16c4-1 7 1 8 4M16 16c-4 1-7-1-8-4M16 16c1-4 4-6 8-5M16 16c-1 4-4 6-8 5" fill="none" stroke="#e6d9ff" stroke-width="1.6" stroke-linecap="round"/></g><circle cx="9" cy="8" r="1" fill="#fff"><animate attributeName="opacity" values="1;.2;1" dur="2s" repeatCount="indefinite"/></circle><circle cx="23" cy="24" r="1.100" fill="#fff"><animate attributeName="opacity" values=".2;1;.2" dur="2.600s" repeatCount="indefinite"/></circle>`},
-  {id:'holo',    n:'Gologramma', cat:'legend', glow:'#ff7bf2', anim:'float',   f:u=>`<defs><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6ad5"><animate attributeName="stop-color" values="#ff6ad5;#6ad8ff;#9dff6a;#ffd86a;#ff6ad5" dur="4s" repeatCount="indefinite"/></stop><stop offset="1" stop-color="#6a7bff"><animate attributeName="stop-color" values="#6a7bff;#ff6ad5;#6ad8ff;#9dff6a;#6a7bff" dur="4s" repeatCount="indefinite"/></stop></linearGradient></defs><path d="M9 4h14l6 7-13 17L3 11z" fill="url(#${u}a)"/><path d="M9 4l7 7 7-7M3 11h26M12 11l4 17 4-17" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1"/><path d="M9 4h6l-5 7H3z" ${HL}/>`},
   {id:'void',    n:'Bo\'shliq',  cat:'legend', glow:'#c2c2ff', anim:'float',   f:u=>`<defs>${rg(u,'a','#3a3a55','#000')}</defs><circle cx="16" cy="16" r="10" fill="url(#${u}a)"/><g>${SPIN(5)}<ellipse cx="16" cy="16" rx="14" ry="5" fill="none" stroke="#e8e8ff" stroke-width="1.600" stroke-dasharray="20 30"/></g><circle cx="16" cy="16" r="4.500" fill="#000"/>`},
-  {id:'sakura',  n:'Sakura',     cat:'legend', glow:'#ff9cc8', anim:'float',   f:u=>SH.flower(u,'#ffe0ef','#ff7fb5')},
   // DASTURLASH
   {id:'py',   n:'Python',     cat:'dev', glow:'#3776ab', f:u=>lang(u,'Py','#3776ab','#ffd43b',12)},
   {id:'js',   n:'JavaScript', cat:'dev', glow:'#f7df1e', f:u=>lang(u,'JS','#ffe34d','#e0b800',13,'#1a1a1a')},
@@ -120,16 +118,163 @@ const EMOJI_DEFS = [
   {id:'pulse',  n:'Yurak urishi',cat:'vibe',glow:'#ff3b5c', anim:'beat', f:u=>SH.heart(u,'#ff8aa0','#e0113a')},
   {id:'brain',  n:'Miya',       cat:'vibe', glow:'#f9a8d4', f:u=>`<defs>${rg(u,'a','#fbcfe8','#ec4899')}</defs><path d="M16 5c-2-2-6-1-7 2-3 0-5 3-4 6-2 2-1 6 2 7 0 3 3 5 6 4 1 2 2 3 3 3V5z" fill="url(#${u}a)"/><path d="M16 5c2-2 6-1 7 2 3 0 5 3 4 6 2 2 1 6-2 7 0 3-3 5-6 4-1 2-2 3-3 3V5z" fill="url(#${u}a)"/><path d="M16 5v22M10 12c2 0 3 2 3 3M22 12c-2 0-3 2-3 3M9 19c2 0 3-1 4-2M23 19c-2 0-3-1-4-2" stroke="#9d174d" stroke-width="1.3" fill="none" stroke-linecap="round"/>`},
   {id:'gamepad',n:'Geympad',    cat:'vibe', glow:'#818cf8', f:u=>`<defs>${lg(u,'a','#a5b4fc','#4338ca',1)}</defs><path d="M9 9h14a7 7 0 0 1 6.8 8.6l-1 4.4a3.5 3.5 0 0 1-6 1.5L20 21h-8l-2.8 2.5a3.5 3.5 0 0 1-6-1.5l-1-4.4A7 7 0 0 1 9 9z" fill="url(#${u}a)"/><path d="M10 13v5M7.5 15.5h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="21" cy="14" r="1.5" fill="#fde047"/><circle cx="24" cy="17" r="1.5" fill="#f87171"/>`},
-  {id:'mate',   n:'Shoh',       cat:'vibe', glow:'#e5e7eb', f:u=>`<defs>${lg(u,'a','#ffffff','#9ca3af',1)}</defs><path d="M13 5h6M16 2v6M11 12c0-3 2-4 5-4s5 1 5 4l-1.5 9h-7z" fill="url(#${u}a)" stroke="url(#${u}a)" stroke-width="1.5" stroke-linejoin="round"/><rect x="8" y="22" width="16" height="6" rx="2" fill="url(#${u}a)"/>`},
   {id:'uz',     n:'O\'zbekiston',cat:'vibe', glow:'#1eb53a', f:u=>`<defs><clipPath id="${u}c"><rect x="2" y="6" width="28" height="20" rx="4"/></clipPath></defs><g clip-path="url(#${u}c)"><rect x="2" y="6" width="28" height="6.3" fill="#0099b5"/><rect x="2" y="12.3" width="28" height=".8" fill="#ce1126"/><rect x="2" y="13.1" width="28" height="5.8" fill="#fff"/><rect x="2" y="18.9" width="28" height=".8" fill="#ce1126"/><rect x="2" y="19.7" width="28" height="6.3" fill="#1eb53a"/><circle cx="7.5" cy="9.2" r="2.2" fill="#fff"/><circle cx="8.3" cy="9.2" r="2" fill="#0099b5"/></g>`}
 ];
+
+/* ---------------- Emoji generatori: har bir bo'limda 100 tadan ----------------
+   Ranglar — faqat jiddiy, "erkakcha" palitralar: kamalak va pushti ranglar yo'q. */
+const PALS = [
+  ['gold', 'Oltin', '#ffe27a', '#f59e0b', '#8a5a00'], ['bronze', 'Bronza', '#e8b07a', '#b06a2c', '#5e3410'],
+  ['copper', 'Mis', '#ffb27a', '#c8622a', '#6e2e10'], ['silver', 'Kumush', '#ffffff', '#b8bcc8', '#5a5f6e'],
+  ['steel', "Po'lat", '#cfd8e3', '#7b8ba1', '#2f3a4a'], ['graphite', 'Grafit', '#8a8f9c', '#3a3e48', '#121318'],
+  ['navy', 'Dengiz', '#7fa6ff', '#2848a8', '#0c1a4a'], ['cobalt', 'Kobalt', '#8db4ff', '#2459e8', '#102a7a'],
+  ['sky', 'Osmon', '#d4ecff', '#5cb4ff', '#1666c0'], ['ice', 'Muz', '#ecfbff', '#7fdcff', '#2a8fd6'],
+  ['teal', 'Firuza', '#9ff5ea', '#14b8a6', '#0b5e57'], ['emerald', 'Zumrad', '#8ff5c3', '#13b872', '#07643c'],
+  ['forest', "O'rmon", '#9fd99a', '#2f8a3a', '#123d18'], ['olive', 'Zaytun', '#d6dc8a', '#7c8a2a', '#3a420e'],
+  ['lime', 'Barg', '#e2ff8a', '#7ccf1a', '#3a6e06'], ['amber', 'Kahrabo', '#ffe08a', '#ff9d0a', '#a35a00'],
+  ['fire', 'Olov', '#fff1a8', '#ff7a1a', '#c2240a'], ['crimson', 'Qirmizi', '#ff8a8a', '#e01b2a', '#7a0612'],
+  ['maroon', 'Bordo', '#d66a6a', '#8f1a24', '#3e050c'], ['royal', 'Shohona', '#b49cff', '#5b2fc0', '#24104f'],
+  ['indigo', 'Indigo', '#a3b0ff', '#3f4fd0', '#161d5e'], ['sand', 'Qum', '#f6e3b8', '#d6b072', '#8a6a34'],
+  ['earth', 'Tuproq', '#d9a77a', '#8a5a34', '#3e2412'], ['storm', "Bo'ron", '#b8c6d6', '#56708c', '#1c2a3a'],
+  ['night', 'Tun', '#6e86c8', '#1c2a5e', '#050a1e'], ['carbon', 'Karbon', '#5a5a5a', '#1e1e1e', '#000000'],
+  ['lava', 'Lava', '#ffd36b', '#ff4a1a', '#5c0e00'], ['petrol', 'Neft', '#6ec8c0', '#1a5e66', '#04222a'],
+  ['blackgold', 'Qora-oltin', '#ffd24a', '#3a2a08', '#000000'], ['bluegold', "Ko'k-oltin", '#ffd24a', '#2848a8', '#0c1a4a'],
+  ['blackred', 'Qora-qizil', '#ff4a4a', '#5a0a10', '#000000'], ['greengold', 'Yashil-oltin', '#ffd24a', '#13b872', '#07432a']
+];
+const PAL = Object.fromEntries(PALS.map(p => [p[0], p]));
+function starPts(cx, cy, R, r, n) {
+  n = n || 5; const pts = [];
+  for (let i = 0; i < n * 2; i++) { const a = Math.PI / n * i - Math.PI / 2; const rr = i % 2 ? r : R; pts.push((cx + Math.cos(a) * rr).toFixed(2) + ',' + (cy + Math.sin(a) * rr).toFixed(2)); }
+  return pts.join(' ');
+}
+const G = (u) => `url(#${u}a)`;
+/* yangi shakllar: (u, a, b, c) — a: och, b: asosiy, c: to'q */
+const SH2 = {
+  star: (u, a, b) => SH.star(u, a, b), heart: (u, a, b) => SH.heart(u, a, b), bolt: (u, a, b) => SH.bolt(u, a, b),
+  flame: (u, a, b, c) => SH.flame(u, c, b, a), moon: (u, a, b) => SH.moon(u, a, b), sun: (u, a, b) => SH.sun(u, a, b),
+  snow: (u, a, b) => SH.snow(u, a, b), crown: (u, a, b) => SH.crown(u, a, b), gem: (u, a, b, c) => SH.gem(u, a, b, c),
+  trophy: (u, a, b) => SH.trophy(u, a, b), rocket: (u, a, b) => SH.rocket(u, '#ffffff', b), shield: (u, a, b) => SH.shield(u, a, b),
+  planet: (u, a, b) => SH.planet(u, a, b), orb: (u, a, b) => SH.orb(u, a, b, ''),
+  leaf: (u, a, b) => `<defs>${lg(u, 'a', a, b)}</defs><path d="M27 4C15 4 5 11 5 21c0 3 1 5 2 7 2-6 7-11 13-14-5 4-9 9-10 15 11 1 17-8 17-25z" fill="${G(u)}"/>`,
+  drop: (u, a, b) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M16 3C11 11 7 15 7 20a9 9 0 0 0 18 0c0-5-4-9-9-17z" fill="${G(u)}"/><ellipse cx="12.5" cy="20" rx="2" ry="3.5" ${HL}/>`,
+  bell: (u, a, b, c) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M16 3a2 2 0 0 1 2 2v1.2a8 8 0 0 1 6 7.8v6l3 4H5l3-4v-6a8 8 0 0 1 6-7.8V5a2 2 0 0 1 2-2z" fill="${G(u)}"/><circle cx="16" cy="27" r="3" fill="${c}"/>`,
+  key: (u, a, b) => `<defs>${lg(u, 'a', a, b)}</defs><circle cx="10" cy="16" r="6" fill="none" stroke="${G(u)}" stroke-width="4"/><path d="M16 16h13M24 16v5M28 16v4" stroke="${G(u)}" stroke-width="4" stroke-linecap="round"/>`,
+  anchor: (u, a, b) => `<defs>${lg(u, 'a', a, b, 1)}</defs><g fill="none" stroke="${G(u)}" stroke-width="3" stroke-linecap="round"><circle cx="16" cy="6" r="3"/><path d="M16 9v19M10 14h12M5 18c0 6 5 10 11 10s11-4 11-10"/></g>`,
+  compass: (u, a, b) => `<defs>${rg(u, 'a', a, b)}</defs><circle cx="16" cy="16" r="13" fill="${G(u)}"/><circle cx="16" cy="16" r="10" fill="#000" fill-opacity=".28"/><path d="M16 6l3 10-3 10-3-10z" fill="#fff"/><path d="M16 6l3 10h-6z" fill="#ff4d4d"/>`,
+  mountain: (u, a, b) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M2 27l9-15 5 7 4-6 10 14z" fill="${G(u)}"/><path d="M11 12l3 5-3-1-2 2z" fill="#fff" opacity=".85"/>`,
+  target: (u, a, b, c) => `<defs>${rg(u, 'a', a, b)}</defs><circle cx="16" cy="16" r="13" fill="${G(u)}"/><circle cx="16" cy="16" r="9" fill="${c}"/><circle cx="16" cy="16" r="5" fill="${G(u)}"/><circle cx="16" cy="16" r="2" fill="${c}"/>`,
+  medal: (u, a, b, c) => `<defs>${lg(u, 'a', a, b)}</defs><path d="M9 2h5l3 9h-5zM18 2h5l-3 9h-5z" fill="${c}"/><circle cx="16" cy="20" r="9" fill="${G(u)}"/><polygon points="${starPts(16, 20, 5, 2.2)}" fill="#fff" fill-opacity=".6"/>`,
+  cube: (u, a, b) => `<defs>${lg(u, 'a', a, b)}</defs><path d="M16 3l12 7v12l-12 7-12-7V10z" fill="${G(u)}"/><path d="M16 17L4 10l12-7 12 7z" fill="#fff" fill-opacity=".3"/><path d="M16 17v12l12-7V10z" fill="#000" fill-opacity=".2"/>`,
+  hexagon: (u, a, b) => `<defs>${lg(u, 'a', a, b)}</defs><path d="M16 2l12 7v14l-12 7-12-7V9z" fill="${G(u)}"/><path d="M16 7l8 4.5v9L16 25l-8-4.5v-9z" fill="#fff" fill-opacity=".18"/>`,
+  crescentStar: (u, a, b) => `<defs>${lg(u, 'a', a, b)}</defs><path d="M17 4A12 12 0 1 0 17 28A14 14 0 0 1 17 4z" fill="${G(u)}"/><polygon points="${starPts(22.5, 16, 5, 2.1)}" fill="${G(u)}"/>`,
+  hilal: (u, a, b) => `<defs>${lg(u, 'a', a, b)}</defs><path d="M19 3A13 13 0 1 0 19 29A15.5 15.5 0 0 1 19 3z" fill="${G(u)}"/>`,
+  mosque: (u, a, b, c) => `<defs>${lg(u, 'a', a, b, 1)}</defs><rect x="2" y="11" width="3" height="18" fill="${G(u)}"/><path d="M2 11l1.5-5 1.5 5z" fill="${G(u)}"/><rect x="27" y="11" width="3" height="18" fill="${G(u)}"/><path d="M27 11l1.5-5 1.5 5z" fill="${G(u)}"/><rect x="6" y="20" width="20" height="9" rx="1" fill="${G(u)}"/><path d="M8 20a8 8 0 0 1 16 0z" fill="${G(u)}"/><path d="M16 12v-3" stroke="${a}" stroke-width="1.2"/><path d="M16 4.5a2 2 0 1 0 0 4 1.6 1.6 0 1 1 0-4z" fill="${a}"/><path d="M14 29v-4a2 2 0 0 1 4 0v4z" fill="${c}" fill-opacity=".7"/>`,
+  lantern: (u, a, b, c) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M13 3h6v3h-6z" fill="${c}"/><path d="M10 6h12l2 4v12l-2 4H10l-2-4V10z" fill="${G(u)}"/><path d="M12 10h8v12h-8z" fill="#fff3b0" fill-opacity=".85"/><path d="M16 10v12M12 16h8" stroke="${c}" stroke-width="1" stroke-opacity=".6"/><path d="M16 26v4" stroke="${c}" stroke-width="2"/>`,
+  beads: (u, a, b, c) => `<defs>${rg(u, 'a', a, b)}</defs>${Array.from({ length: 13 }, (_, i) => { const t = Math.PI * 2 * i / 13 - Math.PI / 2; return `<circle cx="${(16 + Math.cos(t) * 10).toFixed(1)}" cy="${(14 + Math.sin(t) * 10).toFixed(1)}" r="2.6" fill="${G(u)}"/>`; }).join('')}<path d="M16 24v4M14 28h4l-1 3h-2z" fill="${c}" stroke="${c}" stroke-width="1.5"/>`,
+  palm: (u, a, b, c) => `<defs>${lg(u, 'a', a, b)}</defs><path d="M15 13c1 6 1 11-1 16h3c2-5 2-10 1-16z" fill="#8a5a2b"/><path d="M16 13C12 6 6 6 3 9c5-1 9 0 13 4zM16 13c4-7 10-7 13-4-5-1-9 0-13 4zM16 13c-6-2-10 1-11 6 3-4 7-5 11-6zM16 13c6-2 10 1 11 6-3-4-7-5-11-6zM16 13c-1-5 1-9 4-10-1 3-2 6-4 10z" fill="${G(u)}"/><circle cx="14" cy="15" r="1.6" fill="${c}"/><circle cx="18" cy="15" r="1.6" fill="${c}"/>`,
+  book: (u, a, b, c) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M3 7c4-2 9-2 13 1v19c-4-3-9-3-13-1z" fill="${G(u)}"/><path d="M29 7c-4-2-9-2-13 1v19c4-3 9-3 13-1z" fill="${G(u)}"/><path d="M16 8v19" stroke="${c}" stroke-width="1.4"/><path d="M6 12c2.5-.8 5-.8 7 .3M6 16c2.5-.8 5-.8 7 .3M19 12.3c2-1.1 4.5-1.1 7-.3M19 16.3c2-1.1 4.5-1.1 7-.3" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" fill="none"/>`,
+  kaaba: (u, a, b) => `<defs>${lg(u, 'a', a, b)}</defs><path d="M16 4l12 6v13l-12 6-12-6V10z" fill="#141414"/><path d="M16 16L4 10l12-6 12 6z" fill="#2a2a2a"/><path d="M4 13l12 6 12-6v3l-12 6-12-6z" fill="${G(u)}"/><path d="M19 22.5v4.5l3-1.5v-4.5z" fill="${G(u)}"/>`,
+  minaret: (u, a, b, c) => `<defs>${lg(u, 'a', a, b, 1)}</defs><rect x="13" y="11" width="6" height="18" fill="${G(u)}"/><path d="M11 11h10l-5-7z" fill="${G(u)}"/><rect x="11" y="16" width="10" height="2" fill="${c}"/><rect x="11" y="24" width="10" height="2" fill="${c}"/><path d="M16 4V1.5" stroke="${a}" stroke-width="1.2"/>`,
+  dome: (u, a, b, c) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M4 27a12 12 0 0 1 24 0z" fill="${G(u)}"/><rect x="3" y="26" width="26" height="3" rx="1" fill="${c}"/><path d="M16 15v-4" stroke="${a}" stroke-width="1.4"/><path d="M16 4a2.5 2.5 0 1 0 0 5 2 2 0 1 1 0-5z" fill="${a}"/>`,
+  star8: (u, a, b, c) => `<defs>${lg(u, 'a', a, b)}</defs><rect x="7" y="7" width="18" height="18" fill="${G(u)}"/><rect x="7" y="7" width="18" height="18" fill="${G(u)}" transform="rotate(45 16 16)"/><circle cx="16" cy="16" r="5" fill="${c}"/><circle cx="16" cy="16" r="2.5" fill="${a}"/>`,
+  arch: (u, a, b, c) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M6 29V14a10 10 0 0 1 20 0v15z" fill="${G(u)}"/><path d="M10 29V15a6 6 0 0 1 12 0v14z" fill="${c}" fill-opacity=".55"/><polygon points="${starPts(16, 17, 3.2, 1.4, 8)}" fill="${a}"/>`,
+  ibriq: (u, a, b, c) => `<defs>${lg(u, 'a', a, b)}</defs><path d="M12 7h8l-1 4c4 2 6 6 5 11-1 4-4 6-8 6s-7-2-8-6c-1-5 1-9 5-11z" fill="${G(u)}"/><path d="M23 14c3 0 4 2 3 4l-3 3" fill="none" stroke="${c}" stroke-width="2"/><path d="M8 16L3 12" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/><rect x="11" y="5" width="10" height="2.5" rx="1" fill="${c}"/>`,
+  dates: (u, a, b, c) => `<defs>${rg(u, 'a', a, b)}</defs><path d="M16 3c0 4-3 6-6 8M16 3c0 4 3 6 6 8M16 3v9" stroke="${c}" stroke-width="1.6" fill="none"/>${[[10, 15], [16, 16], [22, 15], [13, 21], [19, 21], [16, 26]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3" ry="4" fill="${G(u)}"/>`).join('')}`,
+  rosette: (u, a, b, c) => `<defs>${rg(u, 'a', a, b)}</defs><polygon points="${starPts(16, 16, 14, 7.5, 8)}" fill="${G(u)}"/><polygon points="${starPts(16, 16, 8, 4.5, 8)}" fill="${c}"/><circle cx="16" cy="16" r="2.4" fill="${a}"/>`,
+  atom: (u, a, b) => `<g fill="none" stroke="${b}" stroke-width="1.8">${[0, 60, 120].map(r => `<ellipse cx="16" cy="16" rx="13" ry="5" transform="rotate(${r} 16 16)"/>`).join('')}</g><circle cx="16" cy="16" r="3" fill="${a}"/>`,
+  coffee: (u, a, b, c) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M5 12h17v8a7 7 0 0 1-7 7h-3a7 7 0 0 1-7-7z" fill="${G(u)}"/><path d="M22 14h2.5a3.5 3.5 0 0 1 0 7H21" fill="none" stroke="${c}" stroke-width="2.2"/><path d="M10 3c-1 2 1 3 0 5M15 3c-1 2 1 3 0 5" stroke="#c9c9c9" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="13.5" cy="12.5" rx="8" ry="1.6" fill="${c}"/>`,
+  cloud: (u, a, b) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M9 25a6 6 0 0 1-.7-12A8 8 0 0 1 23.6 11 6.5 6.5 0 0 1 24 25z" fill="${G(u)}"/>`,
+  infinity: (u, a, b) => `<defs>${lg(u, 'a', a, b)}</defs><path d="M16 16c-3-4-5-6-8-6a6 6 0 0 0 0 12c3 0 5-2 8-6s5-6 8-6a6 6 0 0 1 0 12c-3 0-5-2-8-6z" fill="none" stroke="${G(u)}" stroke-width="3.4" stroke-linecap="round"/>`,
+  note: (u, a, b) => `<defs>${lg(u, 'a', a, b)}</defs><path d="M12 22V6l14-3v15" fill="none" stroke="${G(u)}" stroke-width="2.6"/><ellipse cx="9" cy="23" rx="4" ry="3.2" fill="${G(u)}"/><ellipse cx="23" cy="19" rx="4" ry="3.2" fill="${G(u)}"/>`,
+  bulb: (u, a, b, c) => `<defs>${rg(u, 'a', a, b)}</defs><path d="M16 3a9 9 0 0 0-5 16.5V23h10v-3.5A9 9 0 0 0 16 3z" fill="${G(u)}"/><rect x="11" y="24" width="10" height="2.6" rx="1" fill="${c}"/><rect x="12.5" y="27.5" width="7" height="2" rx="1" fill="${c}"/>`,
+  headphones: (u, a, b) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M5 20v-4a11 11 0 0 1 22 0v4" fill="none" stroke="${G(u)}" stroke-width="3"/><rect x="3" y="18" width="7" height="10" rx="3" fill="${G(u)}"/><rect x="22" y="18" width="7" height="10" rx="3" fill="${G(u)}"/>`,
+  gamepad: (u, a, b) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M9 9h14a7 7 0 0 1 6.8 8.6l-1 4.4a3.5 3.5 0 0 1-6 1.5L20 21h-8l-2.8 2.5a3.5 3.5 0 0 1-6-1.5l-1-4.4A7 7 0 0 1 9 9z" fill="${G(u)}"/><path d="M10 13v5M7.5 15.5h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="21" cy="14" r="1.5" fill="#fff"/><circle cx="24" cy="17" r="1.5" fill="#fff"/>`,
+  laptop: (u, a, b, c) => `<defs>${lg(u, 'a', a, b, 1)}</defs><rect x="5" y="6" width="22" height="15" rx="2" fill="${G(u)}"/><rect x="7.5" y="8.5" width="17" height="10" rx="1" fill="${c}"/><path d="M10 12l2 1.5-2 1.5M14 15h4" stroke="#7dff9a" stroke-width="1.3" fill="none"/><path d="M2 23h28l-2 3H4z" fill="${G(u)}"/>`,
+  brain: (u, a, b, c) => `<defs>${rg(u, 'a', a, b)}</defs><path d="M16 5c-2-2-6-1-7 2-3 0-5 3-4 6-2 2-1 6 2 7 0 3 3 5 6 4 1 2 2 3 3 3V5zM16 5c2-2 6-1 7 2 3 0 5 3 4 6 2 2 1 6-2 7 0 3-3 5-6 4-1 2-2 3-3 3V5z" fill="${G(u)}"/><path d="M16 5v22M10 12c2 0 3 2 3 3M22 12c-2 0-3 2-3 3" stroke="${c}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`,
+  camera: (u, a, b, c) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M4 10h6l2-3h8l2 3h6v15H4z" fill="${G(u)}"/><circle cx="16" cy="17" r="5.5" fill="${c}"/><circle cx="16" cy="17" r="3" fill="${a}"/>`,
+  dumbbell: (u, a, b, c) => `<defs>${lg(u, 'a', a, b, 1)}</defs><rect x="3" y="10" width="5" height="12" rx="1.5" fill="${G(u)}"/><rect x="24" y="10" width="5" height="12" rx="1.5" fill="${G(u)}"/><rect x="8" y="14.5" width="16" height="3" fill="${c}"/>`,
+  ball: (u, a, b, c) => `<defs>${rg(u, 'a', a, b)}</defs><circle cx="16" cy="16" r="13" fill="${G(u)}"/><polygon points="${starPts(16, 16, 5, 5, 5)}" fill="${c}"/><path d="M16 11V4M20.8 14.5l6.6-2.2M19 20l4 6M13 20l-4 6M11.2 14.5l-6.6-2.2" stroke="${c}" stroke-width="1.5"/>`,
+  wolf: (u, a, b, c) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M6 4l5 7h10l5-7 1 12-4 7-7 5-7-5-4-7z" fill="${G(u)}"/><path d="M11 16l3 1-3 1zM21 16l-3 1 3 1z" fill="${a}"/><path d="M14 23h4l-2 2z" fill="${c}"/>`,
+  eagle: (u, a, b, c) => `<defs>${lg(u, 'a', a, b)}</defs><path d="M16 9c-5-6-11-5-14-3 4 0 7 2 9 5-3 0-6 2-7 4 3-1 6-1 8 0l-2 6 6-3 6 3-2-6c2-1 5-1 8 0-1-2-4-4-7-4 2-3 5-5 9-5-3-2-9-3-14 3z" fill="${G(u)}"/><circle cx="16" cy="11" r="1.2" fill="${c}"/>`,
+  lion: (u, a, b, c) => `<defs>${rg(u, 'a', a, b)}</defs><polygon points="${starPts(16, 16, 14, 10, 12)}" fill="${c}"/><circle cx="16" cy="16" r="9" fill="${G(u)}"/><circle cx="13" cy="14" r="1.2" fill="${c}"/><circle cx="19" cy="14" r="1.2" fill="${c}"/><path d="M14 19h4l-2 2z" fill="${c}"/>`,
+  horse: (u, a, b) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M9 28c0-6 2-10 5-13l-5-2 3-3c2-3 5-5 9-5l2-2 1 3c2 2 3 5 2 9l-3 2-2-2-3 2c-1 4-1 8 1 11z" fill="${G(u)}"/>`,
+  sword: (u, a, b, c) => `<defs>${lg(u, 'a', a, b)}</defs><path d="M24 3l5 0 0 5-14 14-5-5z" fill="${G(u)}"/><path d="M8 18l6 6M5 27l5-5" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`
+};
+const SHAPE_NAMES = {
+  star: 'Yulduz', heart: 'Yurak', bolt: 'Chaqmoq', flame: 'Olov', moon: 'Oy', sun: 'Quyosh', snow: 'Qor', crown: 'Toj', gem: "Qimmatbaho tosh",
+  trophy: 'Kubok', rocket: 'Raketa', shield: 'Qalqon', planet: 'Sayyora', orb: 'Shar', leaf: 'Barg', drop: 'Tomchi', bell: "Qo'ng'iroq", key: 'Kalit',
+  anchor: 'Langar', compass: 'Kompas', mountain: "Tog'", target: 'Nishon', medal: 'Medal', cube: 'Kub', hexagon: 'Olti burchak',
+  crescentStar: 'Oy-yulduz', hilal: 'Hilol', mosque: 'Masjid', lantern: 'Fonus', beads: 'Tasbeh', palm: 'Palma', book: 'Kitob', kaaba: "Ka'ba",
+  minaret: 'Minora', dome: 'Gumbaz', star8: 'Sakkiz qirrali yulduz', arch: 'Ravoq', ibriq: "Obdasta", dates: 'Xurmo', rosette: 'Naqsh',
+  atom: 'Atom', coffee: 'Kofe', cloud: 'Bulut', infinity: 'Cheksizlik', note: 'Musiqa', bulb: "G'oya", headphones: 'Quloqchin', gamepad: 'Geympad',
+  laptop: 'Noutbuk', brain: 'Miya', camera: 'Kamera', dumbbell: 'Sport', ball: "To'p", wolf: "Bo'ri", eagle: 'Burgut', lion: 'Sher', horse: 'Ot', sword: 'Qilich'
+};
+const CAT_PLAN = {
+  classic: { shapes: ['star', 'heart', 'bolt', 'moon', 'sun', 'snow', 'leaf', 'drop', 'cloud', 'bell', 'key', 'anchor', 'compass', 'mountain', 'target', 'crescentStar', 'shield', 'hexagon', 'note', 'bulb'], pals: ['gold', 'cobalt', 'emerald', 'crimson', 'silver', 'amber', 'teal', 'steel', 'fire', 'navy', 'forest', 'royal', 'sand', 'ice', 'graphite'] },
+  premium: { shapes: ['crown', 'trophy', 'gem', 'medal', 'rocket', 'planet', 'shield', 'cube', 'hexagon', 'crescentStar', 'rosette', 'star8', 'eagle', 'lion', 'wolf', 'horse', 'sword', 'target'], pals: ['gold', 'blackgold', 'bluegold', 'greengold', 'silver', 'bronze', 'copper', 'royal', 'cobalt', 'emerald', 'crimson', 'maroon', 'steel', 'carbon', 'lava', 'ice'], glow: true },
+  legend: { shapes: ['flame', 'orb', 'planet', 'gem', 'star', 'crescentStar', 'rosette', 'bolt', 'hexagon', 'eagle', 'lion', 'sun'], pals: ['fire', 'lava', 'gold', 'ice', 'emerald', 'royal', 'cobalt', 'teal', 'crimson', 'blackgold', 'bluegold', 'night'], anims: ['float', 'flicker', 'spin', 'beat'] },
+  islam: { shapes: ['crescentStar', 'hilal', 'mosque', 'dome', 'minaret', 'kaaba', 'lantern', 'beads', 'book', 'star8', 'rosette', 'arch', 'palm', 'dates', 'ibriq'], pals: ['gold', 'emerald', 'greengold', 'blackgold', 'bluegold', 'silver', 'teal', 'forest', 'cobalt', 'sand', 'bronze', 'navy'] },
+  vibe: { shapes: ['atom', 'coffee', 'cloud', 'infinity', 'note', 'bulb', 'headphones', 'gamepad', 'laptop', 'brain', 'camera', 'dumbbell', 'ball', 'mountain', 'compass', 'rocket'], pals: ['cobalt', 'emerald', 'amber', 'steel', 'crimson', 'teal', 'royal', 'graphite', 'fire', 'olive', 'ice', 'earth'] }
+};
+const DEV_EXTRA = [
+  ['React', 'Re', '#61dafb', '#20232a'], ['Vue', 'Vue', '#42b883', '#35495e'], ['Angular', 'Ng', '#dd0031', '#7a0012'], ['Svelte', 'Sv', '#ff3e00', '#a32800'],
+  ['Next.js', 'Nx', '#3a3a3a', '#000'], ['Nuxt', 'Nu', '#00dc82', '#004d2c'], ['Node.js', 'Nd', '#5fa04e', '#2f5e23'], ['Deno', 'Dn', '#4a4a4a', '#000'],
+  ['Bun', 'Bun', '#fbf0df', '#c7a76c'], ['Django', 'Dj', '#0c7a4f', '#092e20'], ['Flask', 'Fl', '#6b6b6b', '#111'], ['FastAPI', 'FA', '#05998b', '#03544c'],
+  ['Laravel', 'Lv', '#ff2d20', '#9e1a12'], ['Rails', 'RoR', '#cc0000', '#5e0000'], ['Spring', 'Sp', '#6db33f', '#3a6e1a'], ['.NET', '.N', '#512bd4', '#2a1470'],
+  ['Express', 'Ex', '#5a5a5a', '#000'], ['NestJS', 'Ns', '#e0234e', '#7a0f26'], ['Flutter', 'Fu', '#54c5f8', '#01579b'], ['React Native', 'RN', '#61dafb', '#1a5a7a'],
+  ['Tailwind', 'Tw', '#38bdf8', '#0e5e86'], ['Bootstrap', 'Bs', '#7952b3', '#3d2a5e'], ['Redux', 'Rx', '#764abc', '#3a2460'], ['GraphQL', 'GQ', '#7a3fb0', '#3a1a5e'],
+  ['Docker', 'Dk', '#2496ed', '#0b4f8a'], ['Kubernetes', 'K8s', '#326ce5', '#173a8a'], ['AWS', 'AWS', '#ff9900', '#232f3e'], ['Google Cloud', 'GC', '#4285f4', '#1a3e8a'],
+  ['Azure', 'Az', '#0089d6', '#00467a'], ['Firebase', 'Fb', '#ffca28', '#f57c00'], ['Supabase', 'Sb', '#3ecf8e', '#1a6e4a'], ['MongoDB', 'Mg', '#47a248', '#1e4a1e'],
+  ['MySQL', 'My', '#00758f', '#f29111'], ['PostgreSQL', 'Pg', '#4169e1', '#1a2e6e'], ['Redis', 'Rd', '#dc382d', '#6e1410'], ['SQLite', 'SQ', '#44a8de', '#0f3a5e'],
+  ['Kafka', 'Kf', '#4a4a4a', '#111'], ['Nginx', 'Ng', '#009639', '#004a1c'], ['Linux', 'Lx', '#fcc624', '#333'], ['Ubuntu', 'Ub', '#e95420', '#772953'],
+  ['Android', 'An', '#3ddc84', '#0f6e3a'], ['iOS', 'iOS', '#8a8a8a', '#1a1a1a'], ['Unity', 'Un', '#4a4a4a', '#000'], ['Unreal', 'UE', '#2a2a2a', '#000'],
+  ['Godot', 'Gd', '#478cbf', '#1e3e5e'], ['Blender', 'Bl', '#f5792a', '#1e4e8a'], ['Figma', 'Fg', '#0acf83', '#1abcfe'], ['VS Code', 'VS', '#007acc', '#003a66'],
+  ['Vim', 'Vim', '#019733', '#004a18'], ['GitHub', 'GH', '#4a4a4a', '#000'], ['GitLab', 'GL', '#fc6d26', '#a3360a'], ['Jira', 'Ji', '#2684ff', '#0a3e8a'],
+  ['Postman', 'Pm', '#ff6c37', '#a3300a'], ['Jest', 'Jst', '#c21325', '#5e0612'], ['Webpack', 'Wp', '#8dd6f9', '#1c78c0'], ['Vite', 'Vi', '#ffd62e', '#7a5ef0'],
+  ['npm', 'npm', '#cb3837', '#5e1414'], ['Jupyter', 'Jp', '#f37626', '#7a3510'], ['NumPy', 'Np', '#4dabcf', '#013243'], ['Pandas', 'Pd', '#3a2a8a', '#150458'],
+  ['TensorFlow', 'TF', '#ff6f00', '#a33d00'], ['PyTorch', 'PT', '#ee4c2c', '#7a1e0e'], ['OpenCV', 'CV', '#5c3ee8', '#1a6e3a'], ['Erlang', 'Er', '#a90533', '#4a0216'],
+  ['Clojure', 'Clj', '#5881d8', '#2a4e8a'], ['F#', 'F#', '#378bba', '#1a4a6e'], ['Julia', 'Jl', '#9558b2', '#389826'], ['MATLAB', 'ML', '#e16737', '#0076a8'],
+  ['Assembly', 'ASM', '#6e4c13', '#2a1c06'], ['Solidity', 'Sol', '#4a4a4a', '#111'], ['WebAssembly', 'Wa', '#654ff0', '#2a1e8a'], ['Perl', 'Pl', '#39457e', '#1a1e3e'],
+  ['Objective-C', 'OC', '#438eff', '#1a3e8a'], ['Delphi', 'Dp', '#ee1f35', '#6e0a16'], ['PowerShell', 'PS', '#5391fe', '#012456'], ['Terraform', 'Tf', '#7b42bc', '#3a1e5e'],
+  ['Ansible', 'Ans', '#1a1918', '#ee0000'], ['Jenkins', 'Jk', '#d24939', '#335061'], ['JSON', '{}', '#4a4a4a', '#111'], ['Markdown', 'MD', '#5a5a5a', '#111'],
+  ['Arduino', 'Ard', '#00979d', '#004a4d'], ['Raspberry Pi', 'Pi', '#c51a4a', '#5e0a22'], ['Kotlin Multiplatform', 'KMP', '#7f52ff', '#3a1e8a'], ['Electron', 'El', '#47848f', '#1e3e44']
+];
+(function buildCatalog() {
+  const have = new Set(EMOJI_DEFS.map(e => e.id));
+  const count = (cat) => EMOJI_DEFS.filter(e => e.cat === cat).length;
+  for (const [cat, plan] of Object.entries(CAT_PLAN)) {
+    const S = plan.shapes.length, P = plan.pals.length;
+    for (let k = 0; k < P && count(cat) < 100; k++) {
+      for (let s = 0; s < S && count(cat) < 100; s++) {
+        const shape = plan.shapes[s];
+        const pal = PAL[plan.pals[(k + s) % P]];
+        const id = `${cat}_${shape}_${pal[0]}`;
+        if (have.has(id)) continue;
+        have.add(id);
+        const anim = plan.anims ? plan.anims[(k + s) % plan.anims.length] : (shape === 'atom' ? 'spin' : '');
+        const glowCat = cat === 'classic' ? 'classic' : cat === 'legend' ? 'legend' : 'premium';
+        EMOJI_DEFS.push({ id, n: `${SHAPE_NAMES[shape]} · ${pal[1]}`, cat, glow: pal[3], anim: anim || undefined, glowCat, f: u => SH2[shape](u, pal[2], pal[3], pal[4]) });
+      }
+    }
+  }
+  for (const [n, label, a, b] of DEV_EXTRA) {
+    if (count('dev') >= 100) break;
+    const id = 'dev_' + n.toLowerCase().replace(/[^a-z0-9]+/g, '');
+    if (have.has(id)) continue;
+    have.add(id);
+    const fs = label.length >= 3 ? 10 : label.length === 2 ? 12.5 : 15;
+    const light = /^#(f|e)/i.test(a) && !/^#(e9|e0|ee|e1|f5|f3|fc6)/i.test(a);
+    EMOJI_DEFS.push({ id, n, cat: 'dev', glow: a, f: u => lang(u, esc(label), a, b, fs, light ? '#1a1a1a' : '#fff') });
+  }
+})();
+
 const EMOJI_MAP = Object.fromEntries(EMOJI_DEFS.map(e => [e.id, e]));
-const EMOJI_CATS = [['classic', 'Klassik'], ['premium', 'Premium'], ['legend', 'Afsonaviy'], ['vibe', 'Kayfiyat'], ['dev', 'Dasturlash']];
+const EMOJI_CATS = [['classic', 'Klassik'], ['premium', 'Premium'], ['legend', 'Afsonaviy'], ['islam', 'Islomiy'], ['vibe', 'Kayfiyat'], ['dev', 'Dasturlash']];
 
 function emojiSvg(id, username) {
   const d = EMOJI_MAP[id]; if (!d) return '';
   const u = 'e' + (++_uid) + '_';
-  const cls = 'pe pe-' + (d.cat === 'vibe' ? 'premium' : d.cat) + (d.anim ? ' pe-' + d.anim : '');
+  const cls = 'pe pe-' + (d.glowCat || (d.cat === 'vibe' ? 'premium' : d.cat)) + (d.anim ? ' pe-' + d.anim : '');
   const act = username ? ` data-act="psheet" data-kind="emoji" data-u="${esc(username)}"` : '';
   return `<span class="${cls}" style="--g:${d.glow}" title="${esc(d.n)}"${act}><svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">${d.f(u)}</svg></span>`;
 }
@@ -146,39 +291,111 @@ function nameHtml(u, opts) {
   opts = opts || {};
   const p = getPerks(u.username);
   const prem = premiumActive(p);
-  const fx = prem && p.nameFx && NAME_FX_MAP[p.nameFx] ? ' fx-' + p.nameFx : '';
+  const fx = prem && p.nameFx ? fxAttr(p.nameFx) : { cls: '', style: '' };
   const link = opts.noBadgeLink ? null : u.username;
   let h = `<span class="nm">${esc(u.name || u.username)}</span>`;
   if (prem && p.emoji && EMOJI_MAP[p.emoji]) h += emojiSvg(p.emoji, link);
   if (isVerified(u, p)) h += checkSvg(link, u.username === adminUsername());
-  return `<span class="name-wrap${fx}">${h}</span>`;
+  return `<span class="name-wrap${fx.cls}"${fx.style}>${h}</span>`;
 }
 function adminUsername() { return FORUM_CONFIG.adminEmail.split('@')[0]; }
 
-/* ---------------- profil fonlari ---------------- */
-const BACKGROUNDS = [
-  { id: 'c-graphite', n: 'Grafit', cat: 'classic', free: true },
-  { id: 'c-ocean', n: 'Moviy', cat: 'classic', free: true },
-  { id: 'c-forest', n: "O'rmon", cat: 'classic', free: true },
-  { id: 'c-rose', n: 'Atirgul', cat: 'classic', free: true },
-  { id: 'c-sand', n: 'Qum', cat: 'classic', free: true },
-  { id: 'c-dusk', n: 'Shom', cat: 'classic', free: true },
-  { id: 'c-mint', n: 'Yalpiz', cat: 'classic', free: true },
-  { id: 'c-mono', n: 'Oq', cat: 'classic', free: true },
-  { id: 'aurora', n: 'Shafaq', cat: 'nature' }, { id: 'sunset', n: 'Kechqurun', cat: 'nature' },
-  { id: 'ocean', n: 'Okean', cat: 'nature' }, { id: 'sakura', n: 'Sakura', cat: 'nature' },
-  { id: 'fireflies', n: "Yaltiroq qo'ng'iz", cat: 'nature' }, { id: 'dunes', n: 'Sahro', cat: 'nature' },
-  { id: 'snow', n: 'Qor', cat: 'nature' },
-  { id: 'galaxy', n: 'Galaktika', cat: 'space' }, { id: 'nebula', n: 'Tumanlik', cat: 'space' },
-  { id: 'eclipse', n: 'Tutilish', cat: 'space' }, { id: 'void', n: "Bo'shliq", cat: 'space' },
-  { id: 'matrix', n: 'Matritsa', cat: 'tech' }, { id: 'cyber', n: 'Kiber', cat: 'tech' },
-  { id: 'synthwave', n: 'Synthwave', cat: 'tech' }, { id: 'terminal', n: 'Terminal', cat: 'tech' },
-  { id: 'circuit', n: 'Plata', cat: 'tech' }, { id: 'neon', n: 'Neon', cat: 'tech' }, { id: 'prism', n: 'Prizma', cat: 'tech' },
-  { id: 'gold', n: 'Oltin', cat: 'luxe' }, { id: 'obsidian', n: 'Obsidian', cat: 'luxe' },
-  { id: 'royal', n: 'Qirollik', cat: 'luxe' }, { id: 'emerald', n: 'Zumrad', cat: 'luxe' },
-  { id: 'marble', n: 'Marmar', cat: 'luxe' }, { id: 'lava', n: 'Lava', cat: 'luxe' },
-  { id: 'ice', n: 'Muz', cat: 'luxe' }, { id: 'mesh', n: 'Rangin', cat: 'luxe' }
+/* ---------------- profil fonlari: har bir bo'limda 100 tadan ----------------
+   legacy: true — eski (LinkTalk bilan umumiy) CSS klassli fonlar.
+   Qolganlari palitra × shablon asosida avtomatik yaratiladi (inline style). */
+const BGP = [ // [id, nomi, och, asosiy, to'q]
+  ['graphite', 'Grafit', '#4a4e58', '#26282e', '#0e0f12'], ['coal', "Ko'mir", '#3a3a3a', '#1a1a1a', '#050505'],
+  ['steel', "Po'lat", '#8a9bb0', '#4a5a6e', '#1c2430'], ['silver', 'Kumush', '#e6e8ee', '#a8aebc', '#5a5f6e'],
+  ['sea', 'Dengiz', '#3a7bd5', '#1e3c72', '#0a1a3a'], ['ocean', 'Okean', '#1fa2ff', '#12608a', '#062a3e'],
+  ['cobalt', 'Kobalt', '#4f7dff', '#1f3fbf', '#0a1660'], ['indigo', 'Indigo', '#5a6cff', '#2a2f9e', '#10124a'],
+  ['royal', 'Shohona', '#7a4fd8', '#3e1f8a', '#160a3a'], ['emerald', 'Zumrad', '#2fd88a', '#0e8a52', '#033a22'],
+  ['forest', "O'rmon", '#5aa85a', '#1f5e2a', '#0a2410'], ['olive', 'Zaytun', '#a8b05a', '#5e6624', '#262a0c'],
+  ['teal', 'Firuza', '#2fd8c8', '#0e8a80', '#03322e'], ['petrol', 'Neft', '#3a8a8a', '#16484e', '#051a1e'],
+  ['sand', 'Qum', '#f0d9a8', '#c8a466', '#7a5e2a'], ['desert', 'Sahro', '#ffb36b', '#d06a2a', '#6e2a0a'],
+  ['copper', 'Mis', '#e89a6a', '#a8522a', '#4a1e0a'], ['bronze', 'Bronza', '#d6a86a', '#8a5e2a', '#3a240a'],
+  ['gold', 'Oltin', '#ffe27a', '#d69a10', '#5e3a00'], ['amber', 'Kahrabo', '#ffc24a', '#e07a00', '#6e3000'],
+  ['fire', 'Olov', '#ffb02e', '#ff4a1a', '#7a1200'], ['crimson', 'Qirmizi', '#ff5a5a', '#b01020', '#4a0008'],
+  ['maroon', 'Bordo', '#a83a46', '#6a0e1a', '#2a0408'], ['night', 'Tun', '#2a3a7a', '#101a3e', '#03060f'],
+  ['ice', 'Muz', '#d4f3ff', '#6ac4f0', '#1e6fb8'], ['arctic', 'Arktika', '#ffffff', '#c8e6f5', '#7aaccc'],
+  ['storm', "Bo'ron", '#7a8ca0', '#3a4a5e', '#141c26'], ['earth', 'Tuproq', '#b0845a', '#6a4426', '#2a1a0c'],
+  ['coffee', 'Kofe', '#a87a5a', '#5a3a26', '#1e120a'], ['carbon', 'Karbon', '#3a3a3a', '#1c1c1c', '#000000'],
+  ['blackgold', 'Qora-oltin', '#ffd24a', '#2a1e06', '#000000'], ['bluegold', "Ko'k-oltin", '#ffd24a', '#1e3c8a', '#06102e'],
+  ['blackred', 'Qora-qizil', '#ff3a3a', '#3a0408', '#000000'], ['greengold', 'Yashil-oltin', '#ffd24a', '#0e6a3e', '#02200f'],
+  ['navysilver', "Ko'k-kumush", '#d0d6e0', '#1e2e5e', '#050a1e'], ['lava', 'Lava', '#ffa21a', '#c21e00', '#2a0400']
 ];
+const BGP_MAP = Object.fromEntries(BGP.map(p => [p[0], p]));
+const BG_TPL = {
+  // klassik (statik, bepul)
+  lin: (p) => ({ css: `background:linear-gradient(135deg,${p[2]},${p[3]} 55%,${p[4]})` }),
+  vert: (p) => ({ css: `background:linear-gradient(180deg,${p[2]},${p[4]})` }),
+  rad: (p) => ({ css: `background:radial-gradient(120% 120% at 20% 0%,${p[2]},${p[3]} 50%,${p[4]})` }),
+  split: (p) => ({ css: `background:linear-gradient(120deg,${p[3]} 0 50%,${p[4]} 50% 100%)` }),
+  dots: (p) => ({ css: `background:radial-gradient(${p[2]}33 1.5px,transparent 1.6px) 0 0/16px 16px,linear-gradient(135deg,${p[3]},${p[4]})` }),
+  // tabiat (animatsion)
+  blobs: (p) => ({ css: `background:${p[4]}`, fx: `background:radial-gradient(60% 80% at 20% 30%,${p[2]}aa,transparent 60%),radial-gradient(60% 80% at 80% 20%,${p[3]}cc,transparent 60%),radial-gradient(70% 90% at 50% 100%,${p[2]}88,transparent 60%);background-size:160% 160%;animation:pbgDrift 9s ease-in-out infinite alternate` }),
+  dusk: (p) => ({ css: `background:${p[4]}`, fx: `background:radial-gradient(circle at 50% 78%,${p[2]} 0 12%,transparent 13%),linear-gradient(180deg,${p[4]} 0%,${p[3]} 60%,${p[2]} 100%);background-size:100% 160%;animation:pbgDriftY 8s ease-in-out infinite alternate` }),
+  waves: (p) => ({ css: `background:${p[4]}`, fx: `background:radial-gradient(120% 60% at 50% 110%,${p[2]}aa,transparent 65%),repeating-radial-gradient(circle at 50% 130%,#ffffff22 0 3px,transparent 3px 22px),linear-gradient(180deg,${p[4]},${p[3]});background-size:100% 100%,100% 140%,100% 100%;animation:pbgDriftY 6s ease-in-out infinite alternate` }),
+  snowfall: (p) => ({ css: `background:linear-gradient(180deg,${p[4]},${p[3]})`, fx: `background-image:radial-gradient(3px 3px at 10% 10%,#fff,transparent),radial-gradient(2px 2px at 30% 40%,#fff,transparent),radial-gradient(3px 3px at 60% 20%,#fff,transparent),radial-gradient(2px 2px at 80% 60%,#fff,transparent),radial-gradient(2px 2px at 45% 75%,#fff,transparent);background-size:200px 200px;--mx:20px;--my:200px;animation:pbgMove 8s linear infinite` }),
+  rays: (p) => ({ css: `background:${p[4]}`, fx: `background:repeating-conic-gradient(from 0deg at 50% 120%,${p[2]}33 0 6deg,transparent 6deg 18deg),radial-gradient(80% 70% at 50% 110%,${p[3]},transparent 70%);inset:-30% !important;animation:pbgSpin 40s linear infinite` }),
+  rain: (p) => ({ css: `background:linear-gradient(180deg,${p[4]},${p[3]})`, fx: `background:repeating-linear-gradient(105deg,transparent 0 14px,${p[2]}44 14px 15px);background-size:100% 120px;--mx:-30px;--my:120px;animation:pbgMove 1.2s linear infinite` }),
+  // kosmos
+  stars: (p) => ({ css: `background:${p[4]}`, fx: `background:radial-gradient(1.5px 1.5px at 12% 22%,#fff,transparent),radial-gradient(1px 1px at 38% 70%,#fff,transparent),radial-gradient(1.5px 1.5px at 66% 30%,#fff,transparent),radial-gradient(1px 1px at 84% 78%,#fff,transparent),radial-gradient(1px 1px at 52% 12%,#fff,transparent),radial-gradient(60% 60% at 30% 40%,${p[3]}aa,transparent 70%),radial-gradient(50% 60% at 78% 70%,${p[2]}66,transparent 70%);animation:pbgTwinkle 4s ease-in-out infinite alternate` }),
+  nebula: (p) => ({ css: `background:${p[4]}`, fx: `background:radial-gradient(40% 50% at 30% 50%,${p[2]}88,transparent 70%),radial-gradient(45% 55% at 70% 40%,${p[3]}aa,transparent 70%),radial-gradient(1px 1px at 20% 20%,#fff,transparent),radial-gradient(1px 1px at 80% 80%,#fff,transparent),radial-gradient(1px 1px at 60% 15%,#fff,transparent);background-size:150% 150%;animation:pbgDrift 14s ease-in-out infinite alternate` }),
+  eclipse: (p) => ({ css: `background:#000`, fx: `background:radial-gradient(circle at 70% 50%,#000 0 40px,${p[2]} 42px,${p[3]}88 54px,transparent 110px),radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 40% 70%,#fff,transparent),radial-gradient(1px 1px at 10% 80%,#fff,transparent);animation:pbgPulse 4s ease-in-out infinite` }),
+  warp: (p) => ({ css: `background:${p[4]}`, fx: `background:repeating-conic-gradient(from 0deg at 50% 50%,${p[2]}22 0 2deg,transparent 2deg 9deg),radial-gradient(circle,${p[3]}66,transparent 60%);inset:-40% !important;animation:pbgSpin 30s linear infinite` }),
+  planet: (p) => ({ css: `background:radial-gradient(1px 1px at 15% 20%,#fff,transparent),radial-gradient(1px 1px at 85% 30%,#fff,transparent),${p[4]}`, fx: `background:radial-gradient(circle at 72% 62%,${p[2]} 0,${p[3]} 30px,${p[4]} 58px,transparent 60px),radial-gradient(circle at 72% 62%,${p[3]}55 0,transparent 95px);animation:pbgPulse 6s ease-in-out infinite` }),
+  // texno
+  grid: (p) => ({ css: `background:${p[4]}`, fx: `background-image:linear-gradient(${p[2]}55 1px,transparent 1px),linear-gradient(90deg,${p[2]}55 1px,transparent 1px),radial-gradient(70% 70% at 50% 100%,${p[3]}88,transparent 70%);background-size:26px 26px,26px 26px,100% 100%;animation:pbgGrid 3s linear infinite` }),
+  matrix: (p) => ({ css: `background:${p[4]}`, fx: `background-image:repeating-linear-gradient(0deg,transparent 0 14px,${p[2]}2a 14px 16px),repeating-linear-gradient(90deg,${p[2]}1a 0 2px,transparent 2px 18px),linear-gradient(180deg,${p[3]}66,transparent 60%);background-size:100% 40px,100% 100%,100% 100%;animation:pbgRain 1.6s linear infinite` }),
+  circuit: (p) => ({ css: `background:${p[4]}`, fx: `background-image:linear-gradient(90deg,transparent 48%,${p[2]}55 48% 52%,transparent 52%),linear-gradient(0deg,transparent 48%,${p[2]}44 48% 52%,transparent 52%),radial-gradient(circle,${p[2]} 0 3px,transparent 4px);background-size:60px 60px,90px 90px,60px 60px;animation:pbgGrid2 6s linear infinite` }),
+  scan: (p) => ({ css: `background:${p[4]}`, fx: `background:repeating-linear-gradient(180deg,transparent 0 3px,${p[2]}14 3px 4px),linear-gradient(180deg,transparent,${p[3]}55 50%,transparent);background-size:100% 100%,100% 60px;--mx:0;--my:240px;animation:pbgMove 4s linear infinite` }),
+  stripes: (p) => ({ css: `background:${p[4]}`, fx: `background:repeating-linear-gradient(45deg,${p[3]}55 0 12px,transparent 12px 24px);background-size:34px 34px;--mx:34px;--my:0;animation:pbgMove 1.4s linear infinite` }),
+  dotgrid: (p) => ({ css: `background:${p[4]}`, fx: `background:radial-gradient(${p[2]}88 1.5px,transparent 2px);background-size:18px 18px;--mx:18px;--my:18px;animation:pbgMove 2.4s linear infinite` }),
+  // hashamat
+  sheen: (p) => ({ css: `background:linear-gradient(135deg,${p[4]},${p[3]})`, fx: `background:linear-gradient(115deg,${p[4]} 0%,${p[2]} 22%,#ffffffaa 30%,${p[3]} 44%,${p[4]} 70%,${p[2]} 88%);background-size:220% 100%;animation:pbgDrift 7s linear infinite alternate;opacity:.92` }),
+  marble: (p) => ({ css: `background:linear-gradient(135deg,${p[2]},${p[3]})`, fx: `background:linear-gradient(125deg,transparent 40%,${p[4]}55 41%,transparent 43%),linear-gradient(60deg,transparent 60%,#ffffff55 61%,transparent 62.5%),linear-gradient(160deg,transparent 20%,${p[4]}44 21%,transparent 22%);background-size:200% 200%;animation:pbgDrift 16s ease-in-out infinite alternate` }),
+  carbonf: (p) => ({ css: `background:conic-gradient(${p[3]} 25%,${p[4]} 0 50%,${p[3]} 0 75%,${p[4]} 0) 0 0/10px 10px`, fx: `background:linear-gradient(115deg,transparent 30%,${p[2]}44 45%,transparent 60%);background-size:250% 100%;animation:pbgDrift 5s ease-in-out infinite alternate` }),
+  velvet: (p) => ({ css: `background:${p[4]}`, fx: `background:radial-gradient(60% 80% at 80% 0%,${p[2]}66,transparent 60%),repeating-linear-gradient(45deg,#ffffff08 0 10px,transparent 10px 20px),linear-gradient(135deg,${p[3]},${p[4]} 55%,${p[3]});background-size:150% 150%,100% 100%,100% 100%;animation:pbgDrift 10s ease-in-out infinite alternate` }),
+  brushed: (p) => ({ css: `background:repeating-linear-gradient(90deg,${p[3]} 0 1px,${p[2]} 1px 3px)`, fx: `background:linear-gradient(115deg,transparent 30%,#ffffff55 45%,transparent 60%);background-size:250% 100%;animation:pbgDrift 6s linear infinite alternate` })
+};
+const BG_CAT_PLAN = {
+  classic: { tpls: ['lin', 'vert', 'rad', 'split', 'dots'], free: true },
+  nature: { tpls: ['blobs', 'dusk', 'waves', 'snowfall', 'rays', 'rain'], pals: ['forest', 'emerald', 'olive', 'teal', 'ocean', 'sea', 'sand', 'desert', 'earth', 'storm', 'ice', 'arctic', 'amber', 'fire', 'night', 'petrol', 'cobalt', 'greengold'] },
+  space: { tpls: ['stars', 'nebula', 'eclipse', 'warp', 'planet'], pals: ['night', 'indigo', 'cobalt', 'royal', 'teal', 'emerald', 'gold', 'amber', 'fire', 'crimson', 'ice', 'steel', 'bluegold', 'blackgold', 'lava', 'petrol', 'sea', 'silver', 'copper', 'graphite'] },
+  tech: { tpls: ['grid', 'matrix', 'circuit', 'scan', 'stripes', 'dotgrid'], pals: ['emerald', 'teal', 'cobalt', 'ocean', 'ice', 'amber', 'gold', 'fire', 'crimson', 'royal', 'indigo', 'steel', 'silver', 'lava', 'greengold', 'blackred', 'blackgold'] },
+  luxe: { tpls: ['sheen', 'marble', 'carbonf', 'velvet', 'brushed'], pals: ['gold', 'blackgold', 'bluegold', 'greengold', 'silver', 'navysilver', 'bronze', 'copper', 'emerald', 'royal', 'maroon', 'crimson', 'blackred', 'carbon', 'coal', 'steel', 'coffee', 'arctic', 'sand', 'cobalt'] }
+};
+const TPL_NAMES = { lin: '', vert: 'tik', rad: 'nur', split: "bo'lak", dots: 'nuqta', blobs: 'tuman', dusk: 'shom', waves: "to'lqin", snowfall: 'qor', rays: 'nur', rain: "yomg'ir", stars: 'yulduzlar', nebula: 'tumanlik', eclipse: 'tutilish', warp: 'tezlik', planet: 'sayyora', grid: 'panjara', matrix: 'kod', circuit: 'plata', scan: 'skaner', stripes: 'chiziq', dotgrid: 'piksel', sheen: 'jilo', marble: 'marmar', carbonf: 'karbon', velvet: 'baxmal', brushed: 'metall' };
+const BACKGROUNDS = [
+  { id: 'c-graphite', n: 'Grafit', cat: 'classic', free: true, legacy: true }, { id: 'c-ocean', n: 'Moviy', cat: 'classic', free: true, legacy: true },
+  { id: 'c-forest', n: "O'rmon", cat: 'classic', free: true, legacy: true }, { id: 'c-sand', n: 'Qum', cat: 'classic', free: true, legacy: true },
+  { id: 'c-mint', n: 'Yalpiz', cat: 'classic', free: true, legacy: true }, { id: 'c-mono', n: 'Oq', cat: 'classic', free: true, legacy: true },
+  { id: 'aurora', n: 'Shafaq', cat: 'nature', legacy: true }, { id: 'ocean', n: 'Okean', cat: 'nature', legacy: true },
+  { id: 'fireflies', n: "Yaltiroq qo'ng'iz", cat: 'nature', legacy: true }, { id: 'dunes', n: 'Sahro', cat: 'nature', legacy: true }, { id: 'snow', n: 'Qor', cat: 'nature', legacy: true },
+  { id: 'eclipse', n: 'Tutilish', cat: 'space', legacy: true },
+  { id: 'matrix', n: 'Matritsa', cat: 'tech', legacy: true }, { id: 'terminal', n: 'Terminal', cat: 'tech', legacy: true }, { id: 'circuit', n: 'Plata', cat: 'tech', legacy: true },
+  { id: 'gold', n: 'Oltin', cat: 'luxe', legacy: true }, { id: 'obsidian', n: 'Obsidian', cat: 'luxe', legacy: true }, { id: 'royal', n: 'Qirollik', cat: 'luxe', legacy: true },
+  { id: 'emerald', n: 'Zumrad', cat: 'luxe', legacy: true }, { id: 'marble', n: 'Marmar', cat: 'luxe', legacy: true }, { id: 'lava', n: 'Lava', cat: 'luxe', legacy: true }, { id: 'ice', n: 'Muz', cat: 'luxe', legacy: true }
+];
+(function buildBackgrounds() {
+  const have = new Set(BACKGROUNDS.map(b => b.id));
+  for (const [cat, plan] of Object.entries(BG_CAT_PLAN)) {
+    const pals = plan.pals || BGP.map(p => p[0]);
+    const T = plan.tpls.length, P = pals.length;
+    for (let k = 0; k < P; k++) {
+      for (let t = 0; t < T; t++) {
+        if (BACKGROUNDS.filter(b => b.cat === cat).length >= 100) break;
+        const tpl = plan.tpls[t];
+        const pal = BGP_MAP[pals[(k + t) % P]];
+        const id = (plan.free ? 'c-' : cat.slice(0, 2) + '-') + tpl + '-' + pal[0];
+        if (have.has(id)) continue;
+        have.add(id);
+        const r = BG_TPL[tpl](pal);
+        BACKGROUNDS.push({ id, n: pal[1] + (TPL_NAMES[tpl] ? ' ' + TPL_NAMES[tpl] : ''), cat, free: !!plan.free, css: r.css, fx: r.fx || '' });
+      }
+    }
+  }
+})();
 const BG_MAP = Object.fromEntries(BACKGROUNDS.map(b => [b.id, b]));
 const BG_CATS = [['classic', 'Klassik · bepul'], ['nature', 'Tabiat'], ['space', 'Kosmos'], ['tech', 'Texno'], ['luxe', 'Hashamat']];
 const FREE_BGS = BACKGROUNDS.filter(b => b.free).map(b => b.id);
@@ -190,20 +407,66 @@ function userBg(username) {
   if (!id || !BG_MAP[id] || !bgAllowed(id, p)) return '';
   return id;
 }
-function bgClass(id) { return id ? `pbg pbg-${id}` : ''; }
+/* fon uchun: { cls, style, fx } — elementga class, style va ichki effekt div */
+function bgAttr(id) {
+  const d = BG_MAP[id];
+  if (!d) return { cls: '', style: '', fx: '' };
+  if (d.legacy) return { cls: `pbg pbg-${id}`, style: '', fx: '<div class="pbg-fx"></div>' };
+  return { cls: 'pbg', style: d.css, fx: `<div class="pbg-fx" style="${d.fx}"></div>` };
+}
 
-/* ---------------- ism effektlari va halqalar ---------------- */
-const NAME_FX = [
-  { id: 'gold', n: 'Oltin' }, { id: 'aurora', n: 'Shafaq' }, { id: 'fire', n: 'Olov' }, { id: 'ice', n: 'Muz' },
-  { id: 'neon', n: 'Neon' }, { id: 'holo', n: 'Gologramma' }, { id: 'galaxy', n: 'Galaktika' }, { id: 'silver', n: 'Kumush' },
-  { id: 'rose', n: 'Atirgul' }, { id: 'matrix', n: 'Matritsa' }
+/* ---------------- ism effektlari: 100 xil ---------------- */
+const FXP = [ // [id, nomi, gradient ranglari]
+  ['gold', 'Oltin', ['#b87a00', '#ffd24a', '#fff3b0', '#ffb300', '#b87a00']], ['silver', 'Kumush', ['#8a8a95', '#ffffff', '#b8b8c4', '#ffffff', '#8a8a95']],
+  ['ice', 'Muz', ['#9ee8ff', '#ffffff', '#5cc8ff', '#cfefff', '#9ee8ff']], ['fire', 'Olov', ['#ff3d00', '#ffb300', '#ff6a00', '#ffd23f', '#ff3d00']],
+  ['matrix', 'Matritsa', ['#00ff6a', '#b6ffcf', '#00b34a', '#00ff6a']], ['aurora', 'Shafaq', ['#3cffbe', '#5aa8ff', '#2fd8c8', '#3cffbe']],
+  ['bronze', 'Bronza', ['#8a5e2a', '#e8b07a', '#b06a2c', '#e8b07a', '#8a5e2a']], ['copper', 'Mis', ['#a8522a', '#ffb27a', '#c8622a', '#ffb27a']],
+  ['steel', "Po'lat", ['#5a6a80', '#cfd8e3', '#7b8ba1', '#cfd8e3']], ['cobalt', 'Kobalt', ['#2459e8', '#8db4ff', '#1f3fbf', '#8db4ff']],
+  ['ocean', 'Okean', ['#0a5a9c', '#1fa2ff', '#7fdcff', '#1fa2ff']], ['emerald', 'Zumrad', ['#0a7a48', '#8ff5c3', '#13b872', '#8ff5c3']],
+  ['forest', "O'rmon", ['#1f5e2a', '#9fd99a', '#2f8a3a', '#9fd99a']], ['olive', 'Zaytun', ['#5e6624', '#d6dc8a', '#7c8a2a', '#d6dc8a']],
+  ['teal', 'Firuza', ['#0b5e57', '#9ff5ea', '#14b8a6', '#9ff5ea']], ['amber', 'Kahrabo', ['#a35a00', '#ffe08a', '#ff9d0a', '#ffe08a']],
+  ['crimson', 'Qirmizi', ['#7a0612', '#ff8a8a', '#e01b2a', '#ff8a8a']], ['maroon', 'Bordo', ['#3e050c', '#d66a6a', '#8f1a24', '#d66a6a']],
+  ['royal', 'Shohona', ['#3e1f8a', '#b49cff', '#5b2fc0', '#b49cff']], ['indigo', 'Indigo', ['#161d5e', '#a3b0ff', '#3f4fd0', '#a3b0ff']],
+  ['sand', 'Qum', ['#8a6a34', '#f6e3b8', '#d6b072', '#f6e3b8']], ['lava', 'Lava', ['#5c0e00', '#ffd36b', '#ff4a1a', '#ffd36b']],
+  ['night', 'Tun', ['#1c2a5e', '#9ab0ff', '#2a3a7a', '#9ab0ff']], ['bluegold', "Ko'k-oltin", ['#1e3c8a', '#ffd24a', '#2a5ad8', '#ffd24a']],
+  ['greengold', 'Yashil-oltin', ['#0e6a3e', '#ffd24a', '#13b872', '#ffd24a']]
 ];
+const FX_STYLES = [['shine', ''], ['glow', ' · nur'], ['pulse', ' · puls'], ['static', ' · klassik']];
+const NAME_FX = [];
+FX_STYLES.forEach(([st, suf], si) => FXP.forEach(([id, n, cols]) => {
+  NAME_FX.push({ id: si === 0 ? id : `${id}-${st}`, n: n + suf, st, grad: `linear-gradient(90deg,${cols.join(',')})`, glow: cols[1] });
+}));
 const NAME_FX_MAP = Object.fromEntries(NAME_FX.map(x => [x.id, x]));
-const RINGS = [
-  { id: 'gold', n: 'Oltin' }, { id: 'rainbow', n: 'Kamalak' }, { id: 'neon', n: 'Neon' }, { id: 'fire', n: 'Olov' },
-  { id: 'ice', n: 'Muz' }, { id: 'galaxy', n: 'Galaktika' }, { id: 'emerald', n: 'Zumrad' }, { id: 'mono', n: 'Monoxrom' }
+function fxAttr(id) {
+  const f = NAME_FX_MAP[id];
+  if (!f) return { cls: '', style: '' };
+  return { cls: ` fx fxs-${f.st}`, style: ` style="--fx:${f.grad};--fg:${f.glow}"` };
+}
+
+/* ---------------- avatar halqalari: 100 xil ---------------- */
+const RINGP = [ // [id, nomi, r1, r2, r3]
+  ['gold', 'Oltin', '#ffe27a', '#f59e0b', '#fff3b0'], ['silver', 'Kumush', '#ffffff', '#8a8f9c', '#d0d4dc'], ['bronze', 'Bronza', '#e8b07a', '#8a5e2a', '#d69a5a'],
+  ['copper', 'Mis', '#ffb27a', '#a8522a', '#e88a4a'], ['fire', 'Olov', '#ff2d00', '#ffb300', '#ff5a1f'], ['ice', 'Muz', '#e6fbff', '#46d9ff', '#2a6bff'],
+  ['emerald', 'Zumrad', '#13b872', '#8ff5c3', '#07643c'], ['forest', "O'rmon", '#2f8a3a', '#9fd99a', '#123d18'], ['cobalt', 'Kobalt', '#2459e8', '#8db4ff', '#102a7a'],
+  ['navy', 'Dengiz', '#1e3c72', '#3a7bd5', '#0a1a3a'], ['teal', 'Firuza', '#14b8a6', '#9ff5ea', '#0b5e57'], ['crimson', 'Qirmizi', '#e01b2a', '#ff8a8a', '#7a0612'],
+  ['maroon', 'Bordo', '#8f1a24', '#d66a6a', '#3e050c'], ['royal', 'Shohona', '#5b2fc0', '#b49cff', '#24104f'], ['amber', 'Kahrabo', '#ff9d0a', '#ffe08a', '#a35a00'],
+  ['steel', "Po'lat", '#7b8ba1', '#cfd8e3', '#2f3a4a'], ['mono', 'Monoxrom', '#ffffff', '#2a2a2a', '#9a9a9a'], ['carbon', 'Karbon', '#5a5a5a', '#000000', '#2a2a2a'],
+  ['olive', 'Zaytun', '#7c8a2a', '#d6dc8a', '#3a420e'], ['sand', 'Qum', '#d6b072', '#f6e3b8', '#8a6a34'],
+  ['blackgold', 'Qora-oltin', '#ffd24a', '#000000', '#b88a1a'], ['bluegold', "Ko'k-oltin", '#ffd24a', '#1e3c8a', '#ffe27a'],
+  ['greengold', 'Yashil-oltin', '#ffd24a', '#0e6a3e', '#ffe27a'], ['blackred', 'Qora-qizil', '#ff2a2a', '#000000', '#8a0a10'], ['lava', 'Lava', '#ffd36b', '#ff4a1a', '#5c0e00']
 ];
+const RING_STYLES = [['spin', ''], ['solid', ' · klassik'], ['dash', ' · uzuq'], ['glow', ' · nur']];
+const RINGS = [];
+RING_STYLES.forEach(([st, suf], si) => RINGP.forEach(([id, n, a, b, c]) => {
+  RINGS.push({ id: si === 0 ? id : `${id}-${st}`, n: n + suf, st, a, b, c });
+}));
 const RINGS_MAP = Object.fromEntries(RINGS.map(x => [x.id, x]));
+function ringAttr(id) {
+  const r = RINGS_MAP[id];
+  if (!r) return { cls: '', style: '' };
+  return { cls: ` ringed rs-${r.st}`, style: `--r1:${r.a};--r2:${r.b};--r3:${r.c}` };
+}
+
 
 /* VC ikonka */
 function vcIco() { return ico('coin'); }

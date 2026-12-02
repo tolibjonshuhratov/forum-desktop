@@ -105,8 +105,8 @@ function cacheUser(u) { if (u && u.username) { S.users[u.username] = u; S.usersT
 function avatar(u, size, opts) {
   opts = opts || {};
   const p = u ? getPerks(u.username) : {};
-  const ring = (u && premiumActive(p) && p.ring && RINGS_MAP[p.ring]) ? ' ring-' + p.ring : '';
-  const cls = `av ${size || ''}${ring}`;
+  const ring = (u && premiumActive(p) && p.ring) ? ringAttr(opts.ring || p.ring) : (opts.ring ? ringAttr(opts.ring) : { cls: '', style: '' });
+  const cls = `av ${size || ''}${opts.noRing ? '' : ring.cls}`;
   const src = u && safeUrl(u.avatar);
   const inner = src ? `<img src="${esc(src)}" alt="" loading="lazy" draggable="false">` : `<div class="av-in">${esc(initials(u ? u.name : '?'))}</div>`;
   const act = opts.noLink || !u ? '' : ` data-act="user" data-u="${esc(u.username)}"`;
@@ -115,7 +115,7 @@ function avatar(u, size, opts) {
   if (opts.follow && u && S.me && u.username !== S.me.username && !S.following.has(u.username)) {
     extra += `<span class="av-follow" data-act="follow" data-u="${esc(u.username)}" title="Obuna bo'lish">${ico('plus')}</span>`;
   }
-  return `<div class="${cls}"${act}>${inner}${extra}</div>`;
+  return `<div class="${cls}"${act}${ring.style && !opts.noRing ? ` style="${ring.style}"` : ''}>${inner}${extra}</div>`;
 }
 
 /* ---------------- harakatlar (event delegation) ---------------- */
@@ -243,11 +243,12 @@ function showMenu(anchor, items) {
 
 /* ---------------- emoji tanlagich ---------------- */
 const EMOJI_SETS = {
-  '😀': '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 😮‍💨 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🥵 🥶 🥴 😵 🤯 🤠 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 💀 💩 🤡 👻 👽 🤖',
+  '😀': '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 😮‍💨 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🥵 🥶 🥴 😵 🤯 🤠 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 💩 🤖',
   '👍': '👍 👎 👌 🤌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✋ 🤚 🖐️ 🖖 👋 🤝 🙏 👏 🙌 👐 🤲 💪 🦾 ✍️ 💅 🫶 🫡 🫰 🫵 🧠 👀 👁️',
+  '🕌': '🕌 🕋 📿 🤲 🌙 ⭐ ✨ 🌴 🕯️ 📖 ☪️ 🌟 🙏 💚 🤍 🌾 🍯 🥛 🫖 🍵',
   '❤️': '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💯 💢 💥 💫 💦 💨 ✨ ⭐ 🌟 🔥 🎉 🎊 🎁 🏆 🥇 👑 💎 ✅ ❌ ⚠️ ❓ ❗',
   '💻': '💻 🖥️ ⌨️ 🖱️ 🖨️ 📱 📲 💾 💿 🧮 🔌 🔋 📡 🛰️ 🤖 👾 🎮 🕹️ 🧩 🔧 🔨 🛠️ ⚙️ 🧪 🔬 🔭 📊 📈 📉 🗂️ 📁 📝 📌 📎 🔗 🔒 🔓 🔑 🐛 🐞 🚀 🛸 ☁️ 🌐 🧑‍💻 👨‍💻 👩‍💻',
-  '🐶': '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐔 🐧 🐦 🦅 🦉 🐺 🐴 🦄 🐝 🦋 🐢 🐍 🐙 🐬 🐳 🦈 🌵 🌲 🌴 🌸 🌹 🌻 🌈 ☀️ 🌙 ⚡ ❄️ 🌊',
+  '🐶': '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐸 🐵 🙈 🙉 🙊 🐔 🐧 🐦 🦅 🦉 🐺 🐴 🦄 🐝 🦋 🐢 🐍 🐙 🐬 🐳 🦈 🌵 🌲 🌴 🌸 🌹 🌻 🌈 ☀️ 🌙 ⚡ ❄️ 🌊',
   '🍕': '🍎 🍊 🍋 🍌 🍉 🍇 🍓 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🥑 🌽 🥕 🍞 🧀 🍗 🍖 🌭 🍔 🍟 🍕 🌮 🍜 🍝 🍣 🍦 🍩 🍪 🎂 🍫 🍬 ☕ 🍵 🥤',
   '⚽': '⚽ 🏀 🏈 ⚾ 🎾 🏐 🎱 🏓 🥊 🎯 🎲 🎸 🎹 🥁 🎤 🎧 🎬 📷 🚗 ✈️ 🏠 📚 ✏️ ⏰ 💰 💳 🎓 🏁'
 };

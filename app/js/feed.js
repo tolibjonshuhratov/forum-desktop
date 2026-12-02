@@ -542,8 +542,10 @@ async function loadSuggestions() {
 function renderAsidePremium() {
   const el = $('#asidePrem'); if (!el) return;
   const prem = iAmPremium();
-  el.className = 'aside-prem pbg pbg-' + (prem ? (userBg(S.me.username) || 'aurora') : 'galaxy');
-  el.innerHTML = `<div class="pbg-fx"></div><div class="ap-emojis">${['crown', 'phoenix', 'galaxy'].map(id => emojiSvg(id)).join('')}</div>
+  const ba = bgAttr(prem ? (userBg(S.me.username) || 'aurora') : 'sp-stars-royal');
+  el.className = 'aside-prem ' + ba.cls;
+  el.setAttribute('style', ba.style);
+  el.innerHTML = `${ba.fx}<div class="ap-emojis">${['crown', 'phoenix', 'islam_crescentStar_gold'].map(id => emojiSvg(id)).join('')}</div>
     <h4>${ico('crown')} ${prem ? 'Premium faol' : 'Forum Premium'}</h4>
     <p>${prem ? `${fmtDate(myPerks().premiumUntil, true)} gacha · ko'rinishingizni sozlang` : "Noyob emoji, animatsion fonlar, ism effektlari va avatar halqalari"}</p>`;
 }

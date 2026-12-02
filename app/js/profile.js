@@ -42,7 +42,7 @@ function renderProfile(u) {
   const pct = me ? profileCompleteness(u) : 100;
   const web = safeUrl(u.website && !/^https?:/i.test(u.website) ? 'https://' + u.website : u.website);
   box.innerHTML = `
-    <div class="prof-cover ${bgClass(bg)}">${bg ? '<div class="pbg-fx"></div>' : ''}</div>
+    ${(() => { const ba = bgAttr(bg); return `<div class="prof-cover ${ba.cls}" style="${ba.style}">${ba.fx}</div>`; })()}
     <div class="prof-top">
       ${avatar(u, 'xl', { noLink: true })}
       <div class="prof-btns">

@@ -49,7 +49,7 @@ function renderPremium(view, keepScroll) {
       <h2>${ico('star')} Nimalar kiradi</h2>
       <table class="cmp-table" style="margin-top:12px">
         <tr><th>Imkoniyat</th><th>Bepul</th><th>Premium</th></tr>
-        ${[['Post, rasm, havola, chat', 1, 1], ['Klassik profil fonlari (8 ta)', 1, 1], [`Emoji status (${EMOJI_DEFS.length} ta, animatsion)`, 0, 1], [`Premium fonlar (${BACKGROUNDS.length - FREE_BGS.length} ta, animatsion)`, 0, 1], [`Ism effekti (${NAME_FX.length} xil)`, 0, 1], [`Avatar halqasi (${RINGS.length} xil)`, 0, 1], ['Profilda "Premium" belgisi', 0, 1]]
+        ${[['Post, rasm, havola, chat', 1, 1], [`Klassik profil fonlari (${FREE_BGS.length} ta)`, 1, 1], [`Emoji status (${EMOJI_DEFS.length} ta, animatsion)`, 0, 1], [`Premium fonlar (${BACKGROUNDS.length - FREE_BGS.length} ta, animatsion)`, 0, 1], [`Ism effekti (${NAME_FX.length} xil)`, 0, 1], [`Avatar halqasi (${RINGS.length} xil)`, 0, 1], ['Profilda "Premium" belgisi', 0, 1]]
           .map(([t, a, b]) => `<tr><td>${esc(t)}</td><td class="${a ? 'yes' : 'no'}">${ico(a ? 'check' : 'close')}</td><td class="pcol ${b ? 'yes' : 'no'}">${ico(b ? 'check' : 'close')}</td></tr>`).join('')}
       </table>
     </div>
@@ -70,7 +70,7 @@ function renderPremium(view, keepScroll) {
       <div class="cat-tabs">${BG_CATS.map(([k, t]) => `<button class="${k === PREM.bgCat ? 'on' : ''}" data-act="pcat" data-w="bg" data-k="${k}">${t}</button>`).join('')}</div>
       <div class="bg-grid">
         ${PREM.bgCat === 'classic' ? `<button class="bg-cell none ${!p.bg ? 'sel' : ''}" data-act="pset" data-key="bg" data-v="">Fonsiz</button>` : ''}
-        ${BACKGROUNDS.filter(b => b.cat === PREM.bgCat).map(b => `<button class="bg-cell pbg pbg-${b.id} ${p.bg === b.id ? 'sel' : ''}" data-act="pset" data-key="bg" data-v="${b.id}"><div class="pbg-fx"></div>${b.free ? '<span class="free">Bepul</span>' : (prem ? '' : `<span class="lk">${ico('lock')}</span>`)}<span>${esc(b.n)}</span></button>`).join('')}
+        ${BACKGROUNDS.filter(b => b.cat === PREM.bgCat).map(b => { const ba = bgAttr(b.id); return `<button class="bg-cell ${ba.cls} ${p.bg === b.id ? 'sel' : ''}" style="${ba.style}" data-act="pset" data-key="bg" data-v="${b.id}">${ba.fx}${b.free ? '<span class="free">Bepul</span>' : (prem ? '' : `<span class="lk">${ico('lock')}</span>`)}<span>${esc(b.n)}</span></button>`; }).join('')}
       </div>
     </div>
 
@@ -79,7 +79,7 @@ function renderPremium(view, keepScroll) {
       <p class="sub">Ismingiz animatsion gradient bilan yonadi — lenta, chat va profilda.</p>
       <div class="fx-grid">
         <button class="fx-cell ${!p.nameFx ? 'sel' : ''}" data-act="pset" data-key="nameFx" data-v="">Oddiy</button>
-        ${NAME_FX.map(f => `<button class="fx-cell ${p.nameFx === f.id ? 'sel' : ''}" data-act="pset" data-key="nameFx" data-v="${f.id}"><span class="name-wrap fx-${f.id}"><span class="nm">${esc(f.n)}</span></span>${prem ? '' : `<span class="lk">${ico('lock')}</span>`}</button>`).join('')}
+        ${NAME_FX.map(f => `<button class="fx-cell ${p.nameFx === f.id ? 'sel' : ''}" data-act="pset" data-key="nameFx" data-v="${f.id}">${(() => { const fa = fxAttr(f.id); return `<span class="name-wrap${fa.cls}"${fa.style}><span class="nm">${esc(f.n)}</span></span>`; })()}${prem ? '' : `<span class="lk">${ico('lock')}</span>`}</button>`).join('')}
       </div>
     </div>
 
@@ -87,7 +87,7 @@ function renderPremium(view, keepScroll) {
       <h2>${ico('sparkle')} Avatar halqasi ${lock}</h2>
       <p class="sub">Avataringiz atrofida aylanuvchi rangli halqa.</p>
       <div class="fx-grid">
-        <button class="fx-cell ${!p.ring ? 'sel' : ''}" data-act="pset" data-key="ring" data-v="">${avatar(S.me, '', { noLink: true }).replace(/ring-\w+/, '')}Yo'q</button>
+        <button class="fx-cell ${!p.ring ? 'sel' : ''}" data-act="pset" data-key="ring" data-v="">${avatar(S.me, '', { noLink: true, noRing: true })}Yo'q</button>
         ${RINGS.map(r => `<button class="fx-cell ${p.ring === r.id ? 'sel' : ''}" data-act="pset" data-key="ring" data-v="${r.id}">${avatarWithRing(S.me, r.id)}${esc(r.n)}${prem ? '' : `<span class="lk">${ico('lock')}</span>`}</button>`).join('')}
       </div>
     </div>
@@ -108,9 +108,7 @@ function guessPlanLength(p) {
   const left = (p.premiumUntil - now()) / 86400000;
   return left > 30 ? 365 : left > 7 ? 30 : 7;
 }
-function avatarWithRing(u, ring) {
-  return avatar(u, '', { noLink: true }).replace(/class="av ([^"]*)"/, (m, c) => `class="av ${c.replace(/ring-\w+/g, '')} ring-${ring}"`);
-}
+function avatarWithRing(u, ring) { return avatar(u, '', { noLink: true, ring }); }
 function renderPreviewCard() {
   const box = $('#ppCard'); if (!box) return;
   const real = myPerks();
@@ -121,8 +119,10 @@ function renderPreviewCard() {
   PERKS[S.me.username] = { ...pv, premiumUntil: Math.max(real.premiumUntil || 0, Object.keys(PREM.preview).length ? now() + 60000 : 0), _t: now() };
   const bg = pv.bg && BG_MAP[pv.bg] ? pv.bg : '';
   const isPreview = Object.keys(PREM.preview).length > 0 && !prem;
-  box.className = `pp-card ${bgClass(bg)}`;
-  box.innerHTML = `${bg ? '<div class="pbg-fx"></div>' : ''}${avatar(S.me, '', { noLink: true }).replace('class="av ', 'class="av lg ')}
+  const ba = bgAttr(bg);
+  box.className = `pp-card ${ba.cls}`;
+  box.setAttribute('style', ba.style);
+  box.innerHTML = `${ba.fx}${avatar(S.me, '', { noLink: true }).replace('class="av ', 'class="av lg ')}
     <div style="min-width:0"><div class="nm-big">${nameHtml(S.me, { noBadgeLink: true })}</div><div class="sub">@${esc(S.me.username)}${fieldLabel(S.me) ? ' · ' + esc(fieldLabel(S.me)) : ''}</div></div>
     ${isPreview ? `<span class="pp-note">${ico('eye')}Ko'rinish (sinov)</span>` : prem ? `<span class="pp-note">${ico('crown')}Premium</span>` : ''}`;
   PERKS[S.me.username] = backup;

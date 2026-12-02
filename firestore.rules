@@ -119,7 +119,7 @@ service cloud.firestore {
             && request.resource.data.get('emoji', '') == ''
             && request.resource.data.get('nameFx', '') == ''
             && request.resource.data.get('ring', '') == ''
-            && request.resource.data.get('bg', '') in freeBgs());
+            && isFreeBg(request.resource.data.get('bg', '')));
       allow update: if isAdmin()
         || (signedIn() && me() == u && (
              ( changed().hasOnly(['emoji', 'bg', 'nameFx', 'ring'])
@@ -128,16 +128,15 @@ service cloud.firestore {
            ));
       allow delete: if isAdmin();
     }
-    function freeBgs() {
-      return ['', 'c-graphite', 'c-ocean', 'c-forest', 'c-rose', 'c-sand', 'c-dusk', 'c-mint', 'c-mono'];
-    }
+    // klassik (bepul) fonlar: bo'sh yoki "c-" bilan boshlanadi
+    function isFreeBg(v) { return v == '' || v.matches('c-[a-z0-9-]+'); }
     function freeChange() {
       let k = changed();
       let n = request.resource.data;
       return (!k.hasAny(['emoji']) || n.get('emoji', '') == '')
           && (!k.hasAny(['nameFx']) || n.get('nameFx', '') == '')
           && (!k.hasAny(['ring']) || n.get('ring', '') == '')
-          && (!k.hasAny(['bg']) || n.get('bg', '') in freeBgs());
+          && (!k.hasAny(['bg']) || isFreeBg(n.get('bg', '')));
     }
     function validPurchase() {
       let d = resource.data;
