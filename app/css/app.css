@@ -904,3 +904,10 @@ body.plat-win32 .cv-top{ padding-right:150px; }
 #bannedBar{ position:fixed; left:50%; top:52px; transform:translateX(-50%); z-index:70; display:flex; align-items:center; gap:12px; padding:10px 12px 10px 16px; border-radius:14px; background:rgba(255,77,94,.14); border:1px solid rgba(255,77,94,.4); color:var(--text); backdrop-filter:blur(12px); font-size:.88em; max-width:calc(100% - 140px); }
 #bannedBar > .ico{ color:var(--danger); flex-shrink:0; }
 @media (max-height:820px){ .rail-btn{ height:48px; } .rail-mid{ gap:4px; } .rail-compose{ width:52px; height:52px; } }
+/* Arena: yechim yo'riqnomasi */
+.ed-help{ display:flex; gap:12px; align-items:flex-start; padding:12px 14px; margin:0 0 10px; border-radius:12px; background:rgba(59,130,246,.08); border:1px solid rgba(59,130,246,.25); font-size:.86em; line-height:1.55; color:var(--muted); }
+.ed-help > .ico{ width:18px; height:18px; color:var(--blue); flex-shrink:0; margin-top:2px; }
+.ed-help b{ color:var(--text); }
+.ed-help details{ margin-top:6px; }
+.ed-help summary{ cursor:pointer; color:var(--blue); font-weight:600; }
+.ed-ex{ margin-top:8px; padding:10px 12px; border-radius:10px; background:var(--bg); border:1px solid var(--line); font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace; font-size:.92em; color:var(--text); white-space:pre; overflow-x:auto; }

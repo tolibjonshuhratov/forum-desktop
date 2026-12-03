@@ -165,6 +165,8 @@ async function openProblem(pid, contest) {
     const starter = { js: `function ${p.fn || 'solve'}(${params}) {\n  // kodingizni shu yerga yozing\n  \n}\n`, py: `def ${p.fn || 'solve'}(${params}):\n    # kodingizni shu yerga yozing\n    pass\n` };
     const langs = p.lang === 'jspy' ? ['js', 'py'] : [p.lang === 'py' ? 'py' : 'js'];
     work.innerHTML = `<div class="ed-top"><div class="seg">${langs.map(l => `<button class="${l === st.lang ? 'on' : ''}" data-l="${l}">${l === 'js' ? 'JavaScript' : 'Python'}</button>`).join('')}</div><span class="dim">Funksiya: <code class="ic">${esc(p.fn || 'solve')}(${esc(params)})</code></span></div>
+      <div class="ed-help">${ico('help')}<div><b>Qanday yechiladi?</b> <code class="ic">input()</code> va <code class="ic">print()</code> kerak emas. Tizim <code class="ic">${esc(p.fn || 'solve')}(${esc(params)})</code> funksiyangizni o'zi chaqiradi va ma'lumotni argument qilib beradi (pastdagi testlarga qarang). Siz faqat javobni <b>return</b> bilan qaytarasiz.
+        <details><summary>Misol ("Massiv yig'indisi" masalasi)</summary><pre class="ed-ex">${esc(`# Python                      // JavaScript\ndef solve(a):   # a=[1,2,3]   function solve(a) {\n    return sum(a)  # 6          return a.reduce((s, x) => s + x, 0);\n                              }\n\n# Noto'g'ri (ishlamaydi):\n# a = input()  ...  print(sum(a))`)}</pre></details></div></div>
       <div class="editor"><div class="ed-lines" id="edLines"></div><textarea id="edCode" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
       <div class="tests" id="prTests">${(p.tests || []).map((t, i) => `<div class="test" data-i="${i}"><span class="t-ico">${ico('clock')}</span><code>${esc(p.fn || 'solve')}(${esc(t.args.map(a => JSON.stringify(a)).join(', '))})</code><span class="t-exp">→ ${esc(JSON.stringify(t.expected))}</span><span class="t-got"></span></div>`).join('')}</div>
       <pre class="console hidden" id="prCon"></pre>`;
@@ -195,7 +197,11 @@ async function openProblem(pid, contest) {
       return res;
     };
     const showRun = (res) => {
-      if (res.fatal) { con.classList.remove('hidden'); con.textContent = '⛔ ' + res.fatal; $$('.test', work).forEach(t => t.className = 'test fail'); return false; }
+      if (res.fatal) {
+        con.classList.remove('hidden');
+        con.textContent = '⛔ ' + explainErr(res.fatal, p.fn || 'solve', st.lang) + (res.logs && res.logs.length ? '\n\n' + res.logs.join('\n') : '');
+        $$('.test', work).forEach(t => t.className = 'test fail'); return false;
+      }
       let allOk = true;
       (p.tests || []).forEach((t, i) => {
         const r = res.results[i] || {}; const el = work.querySelector(`.test[data-i="${i}"]`);
@@ -205,7 +211,13 @@ async function openProblem(pid, contest) {
         el.querySelector('.t-ico').innerHTML = ico(ok ? 'check' : 'close');
         el.querySelector('.t-got').textContent = r.ok ? (ok ? `✓ ${r.ms != null ? r.ms.toFixed(1) + ' ms' : ''}` : `olindi: ${r.value}`) : `xato: ${r.error}`;
       });
-      con.classList.toggle('hidden', !(res.logs && res.logs.length)); con.textContent = (res.logs || []).join('\n');
+      const rs = res.results || [];
+      const noReturn = rs.length && rs.every(r => r.ok && r.value === 'null') && (p.tests || []).some(t => t.expected !== null);
+      const firstErr = rs.find(r => !r.ok);
+      const hint = allOk ? '' : noReturn ? "Funksiya hech narsa qaytarmadi. Javobni print() bilan chiqarmang — return bilan qaytaring."
+        : firstErr ? explainErr(firstErr.error, p.fn || 'solve', st.lang) : '';
+      const lines = [...(hint ? ['💡 ' + hint] : []), ...(res.logs || [])];
+      con.classList.toggle('hidden', !lines.length); con.textContent = lines.join('\n');
       return allOk;
     };
     m.querySelector('#prRun').addEventListener('click', runTests);
@@ -217,6 +229,17 @@ async function openProblem(pid, contest) {
       submitAnswer(p, fin.results[0].value, m, contest);
     });
   }
+}
+
+/* xatoni yangi boshlovchiga tushunarli qilib tushuntirish */
+function explainErr(msg, fn, lang) {
+  const m = String(msg || '');
+  const sig = lang === 'py' ? `def ${fn}(...):` : `function ${fn}(...) { }`;
+  if (m === 'NOFN' || m.includes(`name '${fn}' is not defined`) || m.includes(`${fn} is not defined`))
+    return `"${fn}" funksiyasi topilmadi. Kodni aynan ${sig} ko'rinishida yozing — tizim uni o'zi chaqiradi va ma'lumotni argument qilib beradi.`;
+  if (/EOFError|reading a line|prompt is not defined|readline/i.test(m))
+    return `input() / prompt() ishlatilmaydi. Ma'lumot ${fn}(...) funksiyasiga argument bo'lib keladi, javobni return bilan qaytaring.`;
+  return m;
 }
 
 /* ---------------- kodni xavfsiz ishga tushirish (Web Worker) ---------------- */
@@ -233,7 +256,7 @@ console.error = console.warn = console.info = console.log;
 self.onmessage = (e) => {
   const out = [];
   try {
-    if (typeof ${/^[A-Za-z_$][\w$]*$/.test(fn) ? fn : 'solve'} !== 'function') throw new Error('${fn} funksiyasi topilmadi');
+    if (typeof ${/^[A-Za-z_$][\w$]*$/.test(fn) ? fn : 'solve'} !== 'function') throw new Error('NOFN');
     for (const args of e.data) {
       const t0 = performance.now();
       try { const r = ${/^[A-Za-z_$][\w$]*$/.test(fn) ? fn : 'solve'}(...args); out.push({ ok: true, value: JSON.stringify(r === undefined ? null : r), ms: performance.now() - t0 }); }
@@ -266,8 +289,11 @@ self.onmessage = async (e) => {
     if (!py) { py = await loadPyodide(); }
     const logs = [];
     py.setStdout({ batched: (s) => logs.push(s) });
-    py.globals.set('__cases', JSON.stringify(cases));
-    await py.runPythonAsync(code);
+    py.setStdin({ stdin: () => undefined });
+    const ns = py.toPy({});
+    ns.set('__cases', JSON.stringify(cases));
+    await py.runPythonAsync(code, { globals: ns });
+    if (!ns.has(fn)) { ns.destroy(); self.postMessage({ fatal: 'NOFN', logs: logs.slice(0, 50) }); return; }
     const res = await py.runPythonAsync(\`
 import json as __j, time as __t
 __out = []
@@ -281,7 +307,8 @@ for __a in __j.loads(__cases):
     except Exception as __e:
         __out.append({'ok': False, 'error': type(__e).__name__ + ': ' + str(__e)})
 __j.dumps(__out)
-\`);
+\`, { globals: ns });
+    ns.destroy();
     self.postMessage({ results: JSON.parse(res), logs: logs.slice(0, 50) });
   } catch (err) { self.postMessage({ fatal: String(err && err.message || err).split('\\n').slice(-3).join('\\n') }); }
 };`;
