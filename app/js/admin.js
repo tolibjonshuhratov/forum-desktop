@@ -153,7 +153,7 @@ act('adm-wipe', async (el) => {
 /* ======================= ARENA (admin) ======================= */
 async function admArenaLoad() {
   const qs = await db.collection('arenaProblems').limit(500).get();
-  ADM.problems = qs.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  ADM.problems = qs.docs.map(d => unpackProblem(d.id, d.data())).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 async function admRenderArena(box) {
   box.innerHTML = '<div class="skel-row"></div>';
@@ -177,13 +177,13 @@ act('adm-seed', async () => {
       ARENA_SEED.slice(i, i + 200).forEach((p, j) => {
         const lv = LEVELS_A[p.level] || LEVELS_A.easy;
         const { answer, id, ...rest } = p;
-        b.set(db.collection('arenaProblems').doc(id), { ...rest, points: lv.pts, reward: lv.vc, active: true, createdAt: now() - (ARENA_SEED.length - i - j) * 1000 });
+        b.set(db.collection('arenaProblems').doc(id), packProblem({ ...rest, points: lv.pts, reward: lv.vc, active: true, createdAt: now() - (ARENA_SEED.length - i - j) * 1000 }));
         b.set(db.collection('arenaKeys').doc(id), { answer: p.kind === 'output' ? normAns(answer) : answer });
       });
       await b.commit();
     }
     ARENA.loaded = false; toast('Masalalar yuklandi', `${ARENA_SEED.length} ta`, 'ok'); admRender();
-  } catch (e) { console.error(e); toast('Xatolik', 'firestore.rules yangilanganini tekshiring', 'err'); }
+  } catch (e) { console.error(e); toast('Xatolik', e.code === 'permission-denied' ? 'firestore.rules yangilanganini tekshiring' : (e.message || '').slice(0, 120), 'err'); }
 });
 act('adm-prob-del', async (el) => {
   const ok = await confirmDialog({ title: "Masala o'chirilsinmi?", ok: "O'chirish", danger: true });
@@ -229,7 +229,7 @@ act('adm-prob', async (el) => {
     } catch (e) { return toast("JSON noto'g'ri", e.message, 'err'); }
     try {
       const ref = id ? db.collection('arenaProblems').doc(id) : db.collection('arenaProblems').doc();
-      const b = db.batch(); b.set(ref, data); b.set(db.collection('arenaKeys').doc(ref.id), { answer }); await b.commit();
+      const b = db.batch(); b.set(ref, packProblem(data)); b.set(db.collection('arenaKeys').doc(ref.id), { answer }); await b.commit();
       closeModal(); ARENA.loaded = false; toast('Saqlandi', '', 'ok'); admRender();
     } catch (e) { console.error(e); toast('Xatolik', '', 'err'); }
   });

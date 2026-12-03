@@ -18,6 +18,19 @@ const LANGS_A = { js: 'JavaScript', py: 'Python', jspy: 'JS / Python', ts: 'Type
 const KINDS_A = { quiz: { n: 'Test', i: 'help' }, output: { n: 'Nima chiqadi?', i: 'terminal' }, code: { n: 'Kod yozish', i: 'code' } };
 const MAX_TRIES = { quiz: 2, output: 3, code: 15 };
 const ARENA = { tab: 'problems', problems: [], solved: new Set(), stats: {}, tries: {}, filter: { level: '', lang: '', status: '' }, loaded: false, contest: null, contests: [] };
+/* Firestore massiv ichida massivni saqlay olmaydi — testlar JSON matn sifatida saqlanadi */
+function packProblem(d) {
+  const o = { ...d };
+  if (o.tests != null && typeof o.tests !== 'string') o.tests = JSON.stringify(o.tests);
+  if (o.finalArgs != null && typeof o.finalArgs !== 'string') o.finalArgs = JSON.stringify(o.finalArgs);
+  return o;
+}
+function unpackProblem(id, d) {
+  const o = { id, ...d };
+  try { if (typeof o.tests === 'string') o.tests = JSON.parse(o.tests); } catch (e) { o.tests = []; }
+  try { if (typeof o.finalArgs === 'string') o.finalArgs = JSON.parse(o.finalArgs); } catch (e) { o.finalArgs = []; }
+  return o;
+}
 const normAns = (s) => String(s == null ? '' : s).trim().replace(/\s+/g, ' ');
 
 registerView('arena', {
@@ -57,8 +70,8 @@ async function arenaLoad(force) {
       db.collection('arenaSolves').where('uid', '==', S.me.username).limit(1000).get(),
       db.collection('arenaStats').doc(S.me.username).get()
     ]);
-    ARENA.problems = ps.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => p.active !== false && !p.contest);
-    ARENA.allProblems = ps.docs.map(d => ({ id: d.id, ...d.data() }));
+    ARENA.allProblems = ps.docs.map(d => unpackProblem(d.id, d.data()));
+    ARENA.problems = ARENA.allProblems.filter(p => p.active !== false && !p.contest);
     ARENA.solved = new Set(ss.docs.map(d => d.data().pid));
     ARENA.stats = st.exists ? st.data() : {};
     ARENA.loaded = true;
