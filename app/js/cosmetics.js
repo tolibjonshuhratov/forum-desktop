@@ -7,7 +7,12 @@
    ===================================================================== */
 const PERKS = {};
 const PERKS_TTL = 60000;
-function getPerks(u) { return PERKS[u] || {}; }
+function getPerks(u) {
+  const p = PERKS[u] || {};
+  // administrator uchun hamma narsa ochiq: abadiy Premium + galochka
+  if (u && u === adminUsername()) return { ...p, premiumUntil: 4102444800000, verified: true, admin: true };
+  return p;
+}
 function premiumActive(p) { return !!(p && p.premiumUntil && p.premiumUntil > Date.now()); }
 function isVerified(u, p) { return !!((p && p.verified) || (u && (u.followersCount || 0) >= FORUM_CONFIG.verifiedAtFollowers)); }
 function myPerks() { return S.me ? getPerks(S.me.username) : {}; }
@@ -253,7 +258,7 @@ const DEV_EXTRA = [
         have.add(id);
         const anim = plan.anims ? plan.anims[(k + s) % plan.anims.length] : (shape === 'atom' ? 'spin' : '');
         const glowCat = cat === 'classic' ? 'classic' : cat === 'legend' ? 'legend' : 'premium';
-        EMOJI_DEFS.push({ id, n: `${SHAPE_NAMES[shape]} · ${pal[1]}`, cat, glow: pal[3], anim: anim || undefined, glowCat, f: u => SH2[shape](u, pal[2], pal[3], pal[4]) });
+        EMOJI_DEFS.push({ id, n: `${SHAPE_NAMES[shape]} · ${pal[1]}`, cat, glow: pal[3], anim: anim || undefined, glowCat, shape, f: u => SH2[shape](u, pal[2], pal[3], pal[4]) });
       }
     }
   }
@@ -268,12 +273,219 @@ const DEV_EXTRA = [
   }
 })();
 
-const EMOJI_MAP = Object.fromEntries(EMOJI_DEFS.map(e => [e.id, e]));
-const EMOJI_CATS = [['classic', 'Klassik'], ['premium', 'Premium'], ['legend', 'Afsonaviy'], ['islam', 'Islomiy'], ['vibe', 'Kayfiyat'], ['dev', 'Dasturlash']];
+/* ---------------- Hayvonlar, gerblar, bayroqlar (v1.3) ---------------- */
+Object.assign(SH2, {
+  bear: (u, a, b, c) => `<defs>${rg(u, 'a', a, b)}</defs><circle cx="8" cy="8" r="4.5" fill="${b}"/><circle cx="24" cy="8" r="4.5" fill="${b}"/><circle cx="8" cy="8" r="2.2" fill="${c}"/><circle cx="24" cy="8" r="2.2" fill="${c}"/><circle cx="16" cy="17" r="12" fill="${G(u)}"/><ellipse cx="16" cy="21.5" rx="6" ry="4.6" fill="${a}" fill-opacity=".85"/><ellipse cx="16" cy="19.6" rx="2.4" ry="1.7" fill="${c}"/><circle cx="11.5" cy="14.5" r="1.5" fill="${c}"/><circle cx="20.5" cy="14.5" r="1.5" fill="${c}"/>`,
+  tiger: (u, a, b, c) => `<defs>${rg(u, 'a', a, b)}</defs><path d="M5 5l6 4M27 5l-6 4" stroke="${b}" stroke-width="5" stroke-linecap="round"/><circle cx="16" cy="17" r="12" fill="${G(u)}"/><path d="M16 5v5M10 7l2 4M22 7l-2 4M4.5 15h5M4.5 19h4.5M27.5 15h-5M27.5 19H23" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="16" cy="22" rx="5.5" ry="4" fill="#fff" fill-opacity=".85"/><path d="M14 19.5h4l-2 2z" fill="${c}"/><circle cx="11.5" cy="15" r="1.6" fill="${c}"/><circle cx="20.5" cy="15" r="1.6" fill="${c}"/>`,
+  fox: (u, a, b, c) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M3 3l8 7h10l8-7-2 13-11 13L5 16z" fill="${G(u)}"/><path d="M5 16l11 13 11-13-6 2-5 3-5-3z" fill="#fff" fill-opacity=".9"/><path d="M14 25h4l-2 2.5z" fill="${c}"/><path d="M10.5 15.5l2.5 1M21.5 15.5l-2.5 1" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`,
+  owl: (u, a, b, c) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M6 6l4 4h12l4-4v14a10 10 0 0 1-20 0z" fill="${G(u)}"/><circle cx="11.5" cy="15" r="4.6" fill="#fff"/><circle cx="20.5" cy="15" r="4.6" fill="#fff"/><circle cx="11.5" cy="15" r="2.3" fill="${c}"/><circle cx="20.5" cy="15" r="2.3" fill="${c}"/><path d="M14.5 19l1.5 3 1.5-3z" fill="#ffb300"/><path d="M10 25c2 1 4 1.5 6 1.5s4-.5 6-1.5" stroke="${c}" stroke-width="1.2" fill="none" opacity=".6"/>`,
+  deer: (u, a, b, c) => `<defs>${lg(u, 'a', a, b, 1)}</defs><path d="M10 11C7 9 5 6 6 2M7 5 4 5M8 8 5 9M22 11c3-2 5-5 4-9M25 5h3M24 8l3 1" stroke="${c}" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M9 12c2-2 12-2 14 0l-2 9c-1 4-3 7-5 7s-4-3-5-7z" fill="${G(u)}"/><path d="M7 13l3 2M25 13l-3 2" stroke="${b}" stroke-width="3" stroke-linecap="round"/><circle cx="13" cy="17" r="1.3" fill="${c}"/><circle cx="19" cy="17" r="1.3" fill="${c}"/><ellipse cx="16" cy="25.5" rx="2" ry="1.4" fill="${c}"/>`,
+  ram: (u, a, b, c) => `<defs>${lg(u, 'a', a, b, 1)}</defs><circle cx="7.5" cy="12" r="5" fill="none" stroke="${c}" stroke-width="3"/><circle cx="24.5" cy="12" r="5" fill="none" stroke="${c}" stroke-width="3"/><path d="M10 9h12l-1 10c-1 6-3 9-5 9s-4-3-5-9z" fill="${G(u)}"/><circle cx="13" cy="15" r="1.3" fill="${c}"/><circle cx="19" cy="15" r="1.3" fill="${c}"/><path d="M14 25h4" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/>`,
+  panther: (u, a, b, c) => `<defs>${rg(u, 'a', a, b)}</defs><path d="M5 4l7 6M27 4l-7 6" stroke="${b}" stroke-width="5" stroke-linecap="round"/><path d="M4 16c0-7 5-10 12-10s12 3 12 10c0 7-5 12-12 12S4 23 4 16z" fill="${G(u)}"/><path d="M8.5 14.5l5 1.5-5 1zM23.5 14.5l-5 1.5 5 1z" fill="#c8ff3a"/><path d="M14 21h4l-2 2z" fill="${c}"/><path d="M16 23v2M16 25l-3 1M16 25l3 1" stroke="${c}" stroke-width="1"/>`,
+  falcon: (u, a, b, c) => `<defs>${lg(u, 'a', a, b)}</defs><path d="M6 27c0-9 3-17 11-21 6-2 10 2 10 7l-4 2 3 3-6-1c-3 2-4 6-4 10z" fill="${G(u)}"/><path d="M27 13l-4 2 3 3c1-1 2-3 1-5z" fill="#ffb300"/><circle cx="20" cy="11" r="1.6" fill="${c}"/><path d="M18 14c1 2 1 4 0 6" stroke="${c}" stroke-width="1.4" fill="none"/>`,
+  emblem: (u, a, b, c, motif, base) => {
+    const baseSvg = base === 'round'
+      ? `<circle cx="16" cy="16" r="14" fill="${G(u)}"/><circle cx="16" cy="16" r="11.5" fill="none" stroke="${a}" stroke-width="1" stroke-opacity=".7"/>`
+      : base === 'hex'
+        ? `<path d="M16 2l12 7v14l-12 7-12-7V9z" fill="${G(u)}"/><path d="M16 5l9.5 5.5v11L16 27l-9.5-5.5v-11z" fill="none" stroke="${a}" stroke-width="1" stroke-opacity=".7"/>`
+        : `<path d="M16 2l12 4v9c0 7.5-5 12.5-12 15-7-2.5-12-7.5-12-15V6z" fill="${G(u)}"/><path d="M16 4.6l9.6 3.2v7.2c0 6.2-4 10.4-9.6 12.6-5.6-2.2-9.6-6.4-9.6-12.6V7.8z" fill="none" stroke="${a}" stroke-width="1" stroke-opacity=".7"/>`;
+    const m = {
+      crescentStar: `<path d="M15 9A7 7 0 1 0 15 23A8.2 8.2 0 0 1 15 9z" fill="${a}"/><polygon points="${starPts(19, 16, 3, 1.3)}" fill="${a}"/>`,
+      star8: `<polygon points="${starPts(16, 16, 8, 4, 8)}" fill="${a}"/><circle cx="16" cy="16" r="2.2" fill="${c}"/>`,
+      lion: `<polygon points="${starPts(16, 15.5, 7.5, 5.4, 12)}" fill="${a}"/><circle cx="16" cy="15.5" r="4.6" fill="${c}"/><circle cx="14.5" cy="14.5" r=".8" fill="${a}"/><circle cx="17.5" cy="14.5" r=".8" fill="${a}"/>`,
+      eagle: `<path d="M16 11c-3-4-7-3-9-2 2 0 4 1 5 3-2 0-4 1-4 2 2-.5 4-.5 5 0l-1 4 4-2 4 2-1-4c1-.5 3-.5 5 0 0-1-2-2-4-2 1-2 3-3 5-3-2-1-6-2-9 2z" fill="${a}"/>`,
+      crown: `<path d="M8 20l1.5-8 3.5 3 3-5 3 5 3.5-3 1.5 8z" fill="${a}"/><rect x="8" y="20.5" width="16" height="2.4" rx=".8" fill="${a}"/>`,
+      swords: `<path d="M9 9l14 14M23 9L9 23" stroke="${a}" stroke-width="2.2" stroke-linecap="round"/><path d="M10 20l2 2M22 20l-2 2" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`,
+      humo: `<path d="M16 12c-4-5-9-5-11-3 3 0 6 2 8 5-2 1-3 3-3 6 2-2 4-3 6-3s4 1 6 3c0-3-1-5-3-6 2-3 5-5 8-5-2-2-7-2-11 3z" fill="${a}"/><circle cx="16" cy="11" r="1.6" fill="${a}"/>`,
+      fortress: `<path d="M9 23V13h2v2h2v-2h2v2h2v-2h2v2h2v-2h2v10z" fill="${a}"/><path d="M14.5 23v-3.5a1.5 1.5 0 0 1 3 0V23z" fill="${c}"/>`,
+      sun: `<g stroke="${a}" stroke-width="1.6" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map(r => `<line x1="16" y1="7.5" x2="16" y2="10" transform="rotate(${r} 16 16)"/>`).join('')}</g><circle cx="16" cy="16" r="4.4" fill="${a}"/>`,
+      wreath: `<path d="M11 22c-3-3-3-8 0-12M21 22c3-3 3-8 0-12" stroke="${a}" stroke-width="1.6" fill="none"/>${[[10, 12], [9.2, 15], [9.5, 18], [11, 20.6], [22, 12], [22.8, 15], [22.5, 18], [21, 20.6]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="1.4" ry=".8" fill="${a}"/>`).join('')}<polygon points="${starPts(16, 15.5, 3.4, 1.5)}" fill="${a}"/>`,
+      tulip: `<path d="M16 22v-6M12 11c0 4 2 5 4 5s4-1 4-5l-2 2-2-3-2 3z" fill="${a}" stroke="${a}" stroke-width="1"/><path d="M16 20c-2-2-4-2-5-1M16 20c2-2 4-2 5-1" stroke="${a}" stroke-width="1.2" fill="none"/>`
+    };
+    return `<defs>${lg(u, 'a', a, b, 1)}</defs>${baseSvg}${m[motif] || ''}`;
+  }
+});
+Object.assign(SHAPE_NAMES, { bear: 'Ayiq', tiger: "Yo'lbars", fox: 'Tulki', owl: 'Boyo\'g\'li', deer: 'Bug\'u', ram: "Qo'chqor", panther: 'Qoplon', falcon: 'Lochin' });
+CAT_PLAN.animals = { shapes: ['lion', 'wolf', 'eagle', 'horse', 'bear', 'tiger', 'fox', 'owl', 'deer', 'ram', 'panther', 'falcon'], pals: ['gold', 'bronze', 'silver', 'graphite', 'earth', 'amber', 'fire', 'cobalt', 'emerald', 'royal', 'ice', 'blackgold'] };
+const EMBLEM_MOTIFS = [['crescentStar', 'Oy-yulduz'], ['star8', 'Sakkiz yulduz'], ['lion', 'Sher'], ['eagle', 'Burgut'], ['crown', 'Toj'], ['swords', 'Qilichlar'], ['humo', 'Humo qushi'], ['fortress', "Qal'a"], ['sun', 'Quyosh'], ['wreath', 'Dafna'], ['tulip', 'Lola']];
+const EMBLEM_BASES = [['shield', 'qalqon'], ['round', 'muhr'], ['hex', 'olti qirra']];
 
-function emojiSvg(id, username) {
+const FLAGS = [ // [nomi, turi, ranglar, nisbatlar|null, qo'shimchalar]
+  ["O'zbekiston", 'h', ['#0099b5', '#ce1126', '#fff', '#ce1126', '#1eb53a'], [10, 1, 8, 1, 10], [['cres', 7, 9.4, 2.6, '#fff', '#0099b5']]],
+  ["Qozog'iston", 's', ['#00afca'], null, [['sun', 17, 15, 3.4, '#fec50c'], ['band', 3, 6, 1.4, 20, '#fec50c']]],
+  ["Qirg'iziston", 's', ['#e8112d'], null, [['sun', 16, 16, 4, '#ffef00']]],
+  ['Tojikiston', 'h', ['#cc0000', '#fff', '#006600'], [2, 3, 2], [['crown', 16, 15.5, '#f8c300']]],
+  ['Turkmaniston', 's', ['#00843d'], null, [['band', 6, 6, 4, 20, '#d22630'], ['cres', 13.5, 11, 2.6, '#fff', '#00843d']]],
+  ['Turkiya', 's', ['#e30a17'], null, [['cres', 13, 16, 4.6, '#fff', '#e30a17', 1]]],
+  ['Ozarbayjon', 'h', ['#00b5e2', '#ef3340', '#509e2f'], null, [['cres', 15.5, 16, 2.4, '#fff', '#ef3340', 1]]],
+  ['Pokiston', 'v', ['#fff', '#01411c', '#01411c', '#01411c'], null, [['cres', 19, 16, 4, '#fff', '#01411c', 1]]],
+  ['Malayziya', 'stripes', ['#cc0001', '#fff'], 14, [['canton', '#010066', 14, 11], ['cres', 7.5, 11.5, 2.6, '#fc0', '#010066', 1]]],
+  ['Indoneziya', 'h', ['#ce1126', '#fff']],
+  ['Jazoir', 'v', ['#006233', '#fff'], null, [['cres', 16.5, 16, 3.6, '#d21034', '#fff', 1]]],
+  ['Tunis', 's', ['#e70013'], null, [['circle', 16, 16, 5.6, '#fff'], ['cres', 16, 16, 3.6, '#e70013', '#fff', 1]]],
+  ['Liviya', 'h', ['#e70013', '#000', '#239e46'], [1, 2, 1], [['cres', 15.5, 16, 2.6, '#fff', '#000', 1]]],
+  ['Mavritaniya', 'h', ['#d01c1f', '#00a95c', '#00a95c', '#00a95c', '#d01c1f'], [1, 2, 2, 2, 1], [['cres', 16, 16, 3.4, '#ffd700', '#00a95c', 1]]],
+  ['Maldiv', 's', ['#d21034'], null, [['rect', 7, 10, 18, 12, '#007e3a'], ['cres', 16, 16, 3.4, '#fff', '#007e3a']]],
+  ['Falastin', 'h', ['#000', '#fff', '#149954'], null, [['tri', '#e4312b', 12]]],
+  ['Iordaniya', 'h', ['#000', '#fff', '#007a3d'], null, [['tri', '#ce1126', 13], ['star', 7.5, 16, 1.8, '#fff', 7]]],
+  ['BAA', 'h', ['#00732f', '#fff', '#000'], null, [['band', 2, 6, 7, 20, '#ff0000']]],
+  ['Quvayt', 'h', ['#007a3d', '#fff', '#ce1126'], null, [['tri', '#000', 9]]],
+  ['Sudan', 'h', ['#d21034', '#fff', '#000'], null, [['tri', '#007229', 11]]],
+  ['Misr', 'h', ['#ce1126', '#fff', '#000'], null, [['circle', 16, 16, 2.4, '#c09300']]],
+  ['Suriya', 'h', ['#ce1126', '#fff', '#000'], null, [['star', 12, 16, 1.8, '#007a3d'], ['star', 20, 16, 1.8, '#007a3d']]],
+  ['Yaman', 'h', ['#ce1126', '#fff', '#000']],
+  ['Ummon', 'h', ['#fff', '#db161b', '#008000'], null, [['band', 2, 6, 8, 20, '#db161b']]],
+  ['Qatar', 'v', ['#fff', '#8a1538', '#8a1538', '#8a1538']],
+  ['Bahrayn', 'v', ['#fff', '#ce1126', '#ce1126', '#ce1126']],
+  ['Marokash', 's', ['#c1272d'], null, [['star', 16, 16, 4, '#006233']]],
+  ['Somali', 's', ['#4189dd'], null, [['star', 16, 16, 4, '#fff']]],
+  ['Bangladesh', 's', ['#006a4e'], null, [['circle', 14.5, 16, 5, '#f42a41']]],
+  ['Yaponiya', 's', ['#fff'], null, [['circle', 16, 16, 5, '#bc002d']]],
+  ['Palau', 's', ['#4aadd6'], null, [['circle', 14.5, 16, 5, '#ffde00']]],
+  ['Laos', 'h', ['#ce1126', '#002868', '#ce1126'], [1, 2, 1], [['circle', 16, 16, 3.6, '#fff']]],
+  ["Vyetnam", 's', ['#da251d'], null, [['star', 16, 16, 5, '#ff0']]],
+  ['Xitoy', 's', ['#de2910'], null, [['star', 8, 11, 3, '#ffde00'], ['star', 12.5, 8.4, .9, '#ffde00'], ['star', 14, 10.5, .9, '#ffde00'], ['star', 14, 13.4, .9, '#ffde00'], ['star', 12.5, 15.4, .9, '#ffde00']]],
+  ['Fransiya', 'v', ['#002395', '#fff', '#ed2939']], ['Italiya', 'v', ['#009246', '#fff', '#ce2b37']], ['Irlandiya', 'v', ['#169b62', '#fff', '#ff883e']],
+  ['Belgiya', 'v', ['#000', '#fdda24', '#ef3340']], ['Germaniya', 'h', ['#000', '#dd0000', '#ffce00']], ['Niderlandiya', 'h', ['#ae1c28', '#fff', '#21468b']],
+  ['Rossiya', 'h', ['#fff', '#0039a6', '#d52b1e']], ['Avstriya', 'h', ['#ed2939', '#fff', '#ed2939']], ['Vengriya', 'h', ['#ce2939', '#fff', '#477050']],
+  ['Bolgariya', 'h', ['#fff', '#00966e', '#d62612']], ['Litva', 'h', ['#fdb913', '#006a44', '#c1272d']], ['Estoniya', 'h', ['#0072ce', '#000', '#fff']],
+  ['Latviya', 'h', ['#9e3039', '#fff', '#9e3039'], [2, 1, 2]], ['Polsha', 'h', ['#fff', '#dc143c']], ['Ukraina', 'h', ['#0057b7', '#ffd700']],
+  ['Ruminiya', 'v', ['#002b7f', '#fcd116', '#ce1126']], ['Chad', 'v', ['#002664', '#fecb00', '#c60c30']], ['Mali', 'v', ['#14b53a', '#fcd116', '#ce1126']],
+  ['Gvineya', 'v', ['#ce1126', '#fcd116', '#009460']], ['Nigeriya', 'v', ['#008751', '#fff', '#008751']], ["Kot-d'Ivuar", 'v', ['#f77f00', '#fff', '#009e60']],
+  ['Peru', 'v', ['#d91023', '#fff', '#d91023']], ['Syerra-Leone', 'h', ['#1eb53a', '#fff', '#0072c6']], ['Gabon', 'h', ['#009e60', '#fcd116', '#3a75c4']],
+  ['Armaniston', 'h', ['#d90012', '#0033a0', '#f2a800']], ['Boliviya', 'h', ['#d52b1e', '#f9e300', '#007934']], ['Kolumbiya', 'h', ['#fcd116', '#003893', '#ce1126'], [2, 1, 1]],
+  ['Lyuksemburg', 'h', ['#ed2939', '#fff', '#00a1de']], ['Monako', 'h', ['#ce1126', '#fff']],
+  ['Livan', 'h', ['#ed1c24', '#fff', '#ed1c24'], [1, 2, 1], [['cedar', 16, 16, '#00a650']]],
+  ['Gana', 'h', ['#ce1126', '#fcd116', '#006b3f'], null, [['star', 16, 16, 2.8, '#000']]],
+  ['Senegal', 'v', ['#00853f', '#fdef42', '#e31b23'], null, [['star', 16, 16, 2.6, '#00853f']]],
+  ['Kamerun', 'v', ['#007a5e', '#ce1126', '#fcd116'], null, [['star', 16, 16, 2.6, '#fcd116']]],
+  ['Efiopiya', 'h', ['#078930', '#fcdd09', '#da121a'], null, [['circle', 16, 16, 4, '#0f47af'], ['star', 16, 16, 2.4, '#fcdd09']]],
+  ['Mavrikiy', 'h', ['#ea2839', '#1a206d', '#ffd500', '#00a551']], ['Gambiya', 'h', ['#ce1126', '#fff', '#0c1c8c', '#fff', '#3a7728'], [6, 1, 4, 1, 6]],
+  ['Burkina-Faso', 'h', ['#ef2b2d', '#009e49'], null, [['star', 16, 16, 2.6, '#fcd116']]],
+  ["Myanma", 'h', ['#fecb00', '#34b233', '#ea2839'], null, [['star', 16, 16, 5, '#fff']]],
+  ['Surinam', 'h', ['#377e3f', '#fff', '#b40a2d', '#fff', '#377e3f'], [2, 1, 4, 1, 2], [['star', 16, 16, 2.4, '#ecc81d']]],
+  ['Argentina', 'h', ['#74acdf', '#fff', '#74acdf'], null, [['sun', 16, 16, 2, '#f6b40e']]],
+  ['Nikaragua', 'h', ['#0067c6', '#fff', '#0067c6']], ['Gvatemala', 'v', ['#4997d0', '#fff', '#4997d0']],
+  ['Gonduras', 'h', ['#00bce4', '#fff', '#00bce4'], null, [['star', 16, 16, 1.1, '#00bce4'], ['star', 12.5, 14.6, 1, '#00bce4'], ['star', 19.5, 14.6, 1, '#00bce4'], ['star', 12.5, 17.4, 1, '#00bce4'], ['star', 19.5, 17.4, 1, '#00bce4']]],
+  ['Botsvana', 'h', ['#75aadb', '#fff', '#000', '#fff', '#75aadb'], [9, 1, 4, 1, 9]], ['Tailand', 'h', ['#a51931', '#f4f5f8', '#2d2a4a', '#f4f5f8', '#a51931'], [1, 1, 2, 1, 1]],
+  ['Kosta-Rika', 'h', ['#002b7f', '#fff', '#ce1126', '#fff', '#002b7f'], [1, 1, 2, 1, 1]],
+  ['Braziliya', 's', ['#009c3b'], null, [['diamond', '#ffdf00'], ['circle', 16, 16, 4.2, '#002776']]],
+  ['Kanada', 'v', ['#d52b1e', '#fff', '#fff', '#d52b1e'], null, [['leaf', 16, 16, '#d52b1e']]],
+  ['AQSH', 'stripes', ['#b22234', '#fff'], 13, [['canton', '#3c3b6e', 12, 10.8], ['dots', '#fff']]],
+  ['Hindiston', 'h', ['#ff9933', '#fff', '#138808'], null, [['ring', 16, 16, 2.4, '#000080']]],
+  ['Niger', 'h', ['#e05206', '#fff', '#0db02b'], null, [['circle', 16, 16, 2.2, '#e05206']]],
+  ['Eron', 'h', ['#239f40', '#fff', '#da0000']], ['Keniya', 'h', ['#000', '#fff', '#bb0000', '#fff', '#006600'], [6, 1, 6, 1, 6]],
+  ["Mo'g'uliston", 'v', ['#c4272f', '#015197', '#c4272f'], null, [['sun', 8.7, 14, 1.4, '#f9cf02']]],
+  ['Albaniya', 's', ['#e41e20'], null, [['eagle', 16, 16, '#000']]],
+  ['Jibuti', 'h', ['#6ab2e7', '#12ad2b'], null, [['tri', '#fff', 13], ['star', 7, 16, 1.6, '#d7141a']]],
+  ['Chili', 'h', ['#fff', '#d52b1e'], null, [['canton', '#0039a6', 10, 10], ['star', 7, 11, 2.2, '#fff']]],
+  ['Kuba', 'stripes', ['#002a8f', '#fff'], 5, [['tri', '#cb1515', 13], ['star', 6.8, 16, 2.2, '#fff']]],
+  ['Venesuela', 'h', ['#ffcc00', '#00247d', '#cf142b']], ['Ekvador', 'h', ['#ffdd00', '#034ea2', '#ed1c24'], [2, 1, 1]],
+  ['Gvineya-Bisau', 'h', ['#fcd116', '#009e49'], null, [['band', 2, 6, 10, 20, '#ce1126'], ['star', 7, 16, 2, '#000']]],
+  ['Togo', 'stripes', ['#006a4e', '#ffce00'], 5, [['canton', '#d21034', 11, 12], ['star', 7.5, 12, 2.4, '#fff']]],
+  ['Liberiya', 'stripes', ['#bf0a30', '#fff'], 11, [['canton', '#002868', 10, 9.2], ['star', 7, 10.6, 2.2, '#fff']]],
+  ['Ruanda', 'h', ['#20603d', '#fad201', '#00a1de'], [1, 1, 2], [['sun', 24, 11, 1.4, '#e5be01']]],
+  ['Bagama', 'h', ['#00778b', '#ffc72c', '#00778b'], null, [['tri', '#000', 11]]],
+  ['Zambiya', 's', ['#198a00'], null, [['rect', 21, 15, 2.3, 11, '#de2010'], ['rect', 23.3, 15, 2.3, 11, '#000'], ['rect', 25.6, 15, 2.4, 11, '#ef7d00']]],
+  ['Benin', 'h', ['#fcd116', '#e8112d'], null, [['band', 2, 6, 11, 20, '#008751']]],
+  ['Madagaskar', 'h', ['#fc3d32', '#007e3a'], null, [['band', 2, 6, 10, 20, '#fff']]],
+  ['Uganda', 'h', ['#000', '#fcdc04', '#d90000', '#000', '#fcdc04', '#d90000'], null, [['circle', 16, 16, 3.4, '#fff']]],
+  ['Sharqiy Timor', 's', ['#dc241f'], null, [['tri', '#ffc726', 15], ['tri', '#000', 10], ['star', 5.5, 16, 1.6, '#fff']]],
+  ["Qoraqalpog'iston", 'h', ['#0099b5', '#ce1126', '#fff', '#ce1126', '#ffd700'], [10, 1, 8, 1, 10], [['cres', 7, 9.4, 2.4, '#fff', '#0099b5']]],
+  ['Forum', 's', ['#0b0b0d'], null, [['forum']]]
+];
+function flagSvg(u, f) {
+  const [, type, cols, ratios, extras] = f;
+  const X = 2, Y = 6, W = 28, H = 20;
+  let s = `<defs><clipPath id="${u}c"><rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="3.2"/></clipPath><linearGradient id="${u}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs><g clip-path="url(#${u}c)">`;
+  if (type === 's') s += `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="${cols[0]}"/>`;
+  else if (type === 'h' || type === 'v') {
+    const r = ratios || cols.map(() => 1); const tot = r.reduce((a, b) => a + b, 0); let off = 0;
+    cols.forEach((c, i) => {
+      const len = (type === 'h' ? H : W) * r[i] / tot;
+      s += type === 'h' ? `<rect x="${X}" y="${(Y + off).toFixed(2)}" width="${W}" height="${(len + .05).toFixed(2)}" fill="${c}"/>` : `<rect x="${(X + off).toFixed(2)}" y="${Y}" width="${(len + .05).toFixed(2)}" height="${H}" fill="${c}"/>`;
+      off += len;
+    });
+  } else if (type === 'stripes') {
+    const n = ratios, h = H / n;
+    for (let i = 0; i < n; i++) s += `<rect x="${X}" y="${(Y + i * h).toFixed(2)}" width="${W}" height="${(h + .05).toFixed(2)}" fill="${cols[i % 2]}"/>`;
+  }
+  (extras || []).forEach(e => {
+    const k = e[0];
+    if (k === 'cres') { const [, x, y, r, col, bg, star] = e; s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/><circle cx="${x + r * .32}" cy="${y}" r="${r * .82}" fill="${bg}"/>${star ? `<polygon points="${starPts(x + r * 1.05, y, r * .48, r * .2)}" fill="${col}"/>` : ''}`; }
+    else if (k === 'sun') { const [, x, y, r, col] = e; s += `<g stroke="${col}" stroke-width=".9">${Array.from({ length: 16 }, (_, i) => `<line x1="${x}" y1="${y - r * 1.25}" x2="${x}" y2="${y - r * 1.75}" transform="rotate(${i * 22.5} ${x} ${y})"/>`).join('')}</g><circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/>`; }
+    else if (k === 'band') { const [, x, y, w, h, col] = e; s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}"/>`; }
+    else if (k === 'rect') { const [, x, y, w, h, col] = e; s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}"/>`; }
+    else if (k === 'crown') { const [, x, y, col] = e; s += `<path d="M${x - 3} ${y + 1.6}l.6-3 1.2 1.2 1.2-2 1.2 2 1.2-1.2.6 3z" fill="${col}"/>`; }
+    else if (k === 'circle') { const [, x, y, r, col] = e; s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/>`; }
+    else if (k === 'ring') { const [, x, y, r, col] = e; s += `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${col}" stroke-width=".8"/><circle cx="${x}" cy="${y}" r=".6" fill="${col}"/>`; }
+    else if (k === 'star') { const [, x, y, r, col] = e; s += `<polygon points="${starPts(x, y, r, r * .42)}" fill="${col}"/>`; }
+    else if (k === 'tri') { const [, col, w] = e; s += `<path d="M${X} ${Y}L${X + w} ${Y + H / 2}L${X} ${Y + H}z" fill="${col}"/>`; }
+    else if (k === 'canton') { const [, col, w, h] = e; s += `<rect x="${X}" y="${Y}" width="${w}" height="${h}" fill="${col}"/>`; }
+    else if (k === 'dots') { const [, col] = e; for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) s += `<circle cx="${X + 1.5 + c * 2.2}" cy="${Y + 1.6 + r * 2.4}" r=".45" fill="${col}"/>`; }
+    else if (k === 'diamond') { const [, col] = e; s += `<path d="M16 8L28 16 16 24 4 16z" fill="${col}"/>`; }
+    else if (k === 'leaf') { const [, x, y, col] = e; s += `<path d="M${x} ${y - 5}l1 2 1.5-.6-.6 3 1.8-1.2.6 1.4 1.6-.4-.8 2.4-3.6 1.6v2h-1v-2l-3.6-1.6-.8-2.4 1.6.4.6-1.4 1.8 1.2-.6-3 1.5.6z" fill="${col}"/>`; }
+    else if (k === 'cedar') { const [, x, y, col] = e; s += `<path d="M${x} ${y - 4}l3 3h-1.5l2.5 2.5h-2l2.5 2.5h-9l2.5-2.5h-2l2.5-2.5H${x - 3}z" fill="${col}"/>`; }
+    else if (k === 'eagle') { const [, x, y, col] = e; s += `<path d="M${x} ${y - 3}c-2-2-5-2-7 0 2 0 3 1 4 2-1 1-1 2 0 3l2-1 1 3 1-3 2 1c1-1 1-2 0-3 1-1 2-2 4-2-2-2-5-2-7 0z" fill="${col}"/>`; }
+    else if (k === 'forum') { s += `<g transform="translate(9.5 9) scale(.03)" fill="#fff"><path d="M197 0H425Q443 0 443 18V133Q443 151 425 151H199Q179 151 179 171V285Q179 303 161 303H18Q0 303 0 285V169Q0 151 18 151H159Q179 151 179 131V18Q179 0 197 0Z"/><path d="M236 192H385Q403 192 403 210V325Q403 343 385 343H238Q218 343 218 363V477Q218 495 200 495H20Q2 495 2 477V361Q2 343 20 343H198Q218 343 218 323V210Q218 192 236 192Z"/></g>`; }
+  });
+  s += `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="url(#${u}g)"/></g><rect x="${X + .3}" y="${Y + .3}" width="${W - .6}" height="${H - .6}" rx="3" fill="none" stroke="#000" stroke-opacity=".18" stroke-width=".6"/>`;
+  return s;
+}
+(function buildMore() {
+  const have = new Set(EMOJI_DEFS.map(e => e.id));
+  const count = (cat) => EMOJI_DEFS.filter(e => e.cat === cat).length;
+  // hayvonlar
+  const A = CAT_PLAN.animals;
+  for (let k = 0; k < A.pals.length && count('animals') < 100; k++) for (let s = 0; s < A.shapes.length && count('animals') < 100; s++) {
+    const shape = A.shapes[s], pal = PAL[A.pals[(k + s) % A.pals.length]], id = `animals_${shape}_${pal[0]}`;
+    if (have.has(id)) continue; have.add(id);
+    EMOJI_DEFS.push({ id, n: `${SHAPE_NAMES[shape]} · ${pal[1]}`, cat: 'animals', glow: pal[3], glowCat: 'premium', shape, f: u => SH2[shape](u, pal[2], pal[3], pal[4]) });
+  }
+  // gerblar
+  const epals = ['gold', 'blackgold', 'bluegold', 'greengold', 'silver', 'crimson', 'cobalt', 'emerald', 'royal', 'bronze', 'navy', 'maroon'];
+  outer: for (let k = 0; k < epals.length; k++) for (const [bk, bn] of EMBLEM_BASES) for (let mi = 0; mi < EMBLEM_MOTIFS.length; mi++) {
+    if (count('emblems') >= 100) break outer;
+    const [mk, mn] = EMBLEM_MOTIFS[mi]; const pal = PAL[epals[(k + mi) % epals.length]]; const id = `emb_${bk}_${mk}_${pal[0]}`;
+    if (have.has(id)) continue; have.add(id);
+    EMOJI_DEFS.push({ id, n: `${mn} ${bn} · ${pal[1]}`, cat: 'emblems', glow: pal[3], glowCat: 'premium', shape: 'emblem', motif: mk, base: bk, f: u => SH2.emblem(u, pal[2], pal[3], pal[4], mk, bk) });
+  }
+  // bayroqlar
+  FLAGS.forEach((f, i) => {
+    if (count('flags') >= 100) return;
+    const id = 'flag_' + i;
+    EMOJI_DEFS.push({ id, n: f[0], cat: 'flags', glow: f[2][0], glowCat: 'flag', f: u => flagSvg(u, f) });
+  });
+})();
+
+// eski (qo'lda chizilgan) emojilarga ham rang tanlash imkoni
+EMOJI_DEFS.forEach(e => {
+  if (e.shape) return;
+  if (['star', 'heart', 'bolt', 'flame', 'moon', 'sun', 'snow', 'crown', 'trophy', 'rocket', 'shield', 'planet'].includes(e.id)) e.shape = e.id;
+  else if (['ruby', 'emerald', 'sapphire', 'amethyst', 'topaz', 'diamond'].includes(e.id)) e.shape = 'gem';
+  else if (e.id === 'royal') e.shape = 'crown';
+});
+const EMOJI_MAP = Object.fromEntries(EMOJI_DEFS.map(e => [e.id, e]));
+const EMOJI_CATS = [['classic', 'Klassik'], ['premium', 'Premium'], ['legend', 'Afsonaviy'], ['islam', 'Islomiy'], ['animals', 'Hayvonlar'], ['emblems', 'Gerblar'], ['flags', 'Bayroqlar'], ['vibe', 'Kayfiyat'], ['dev', 'Dasturlash']];
+
+/* ---------------- foydalanuvchi tanlagan rang (tint) ---------------- */
+function mixHex(a, b, t) {
+  const pa = a.match(/\w\w/g).map(h => parseInt(h, 16)), pb = b.match(/\w\w/g).map(h => parseInt(h, 16));
+  return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+function validHex(h) { return typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h); }
+function tintPal(hex) { return [mixHex(hex, '#ffffff', .45), hex, mixHex(hex, '#000000', .55)]; }
+function tintOf(p, key) { const t = p && p.tint && p.tint[key]; return validHex(t) ? t : null; }
+const TINT_SWATCHES = ['#f5b301', '#ff7a1a', '#e01b2a', '#8f1a24', '#2fd27a', '#0e8a52', '#14b8a6', '#3d8bff', '#1f3fbf', '#5b2fc0', '#b8bcc8', '#5a5f6e', '#1a1a1a', '#c8a466', '#8a5a34', '#7c8a2a'];
+
+function emojiSvg(id, username, tint) {
   const d = EMOJI_MAP[id]; if (!d) return '';
   const u = 'e' + (++_uid) + '_';
+  if (tint && d.shape && validHex(tint) && SH2[d.shape]) {
+    const [a, b, c] = tintPal(tint);
+    const act = username ? ` data-act="psheet" data-kind="emoji" data-u="${esc(username)}"` : '';
+    return `<span class="pe pe-${d.glowCat || 'premium'}${d.anim ? ' pe-' + d.anim : ''}" style="--g:${tint}" title="${esc(d.n)}"${act}><svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">${SH2[d.shape](u, a, b, c, d.motif, d.base)}</svg></span>`;
+  }
   const cls = 'pe pe-' + (d.glowCat || (d.cat === 'vibe' ? 'premium' : d.cat)) + (d.anim ? ' pe-' + d.anim : '');
   const act = username ? ` data-act="psheet" data-kind="emoji" data-u="${esc(username)}"` : '';
   return `<span class="${cls}" style="--g:${d.glow}" title="${esc(d.n)}"${act}><svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">${d.f(u)}</svg></span>`;
@@ -291,10 +503,10 @@ function nameHtml(u, opts) {
   opts = opts || {};
   const p = getPerks(u.username);
   const prem = premiumActive(p);
-  const fx = prem && p.nameFx ? fxAttr(p.nameFx) : { cls: '', style: '' };
+  const fx = prem && p.nameFx ? fxAttr(p.nameFx, tintOf(p, 'fx')) : { cls: '', style: '' };
   const link = opts.noBadgeLink ? null : u.username;
   let h = `<span class="nm">${esc(u.name || u.username)}</span>`;
-  if (prem && p.emoji && EMOJI_MAP[p.emoji]) h += emojiSvg(p.emoji, link);
+  if (prem && p.emoji && EMOJI_MAP[p.emoji]) h += emojiSvg(p.emoji, link, tintOf(p, 'emoji'));
   if (isVerified(u, p)) h += checkSvg(link, u.username === adminUsername());
   return `<span class="name-wrap${fx.cls}"${fx.style}>${h}</span>`;
 }
@@ -391,7 +603,7 @@ const BACKGROUNDS = [
         if (have.has(id)) continue;
         have.add(id);
         const r = BG_TPL[tpl](pal);
-        BACKGROUNDS.push({ id, n: pal[1] + (TPL_NAMES[tpl] ? ' ' + TPL_NAMES[tpl] : ''), cat, free: !!plan.free, css: r.css, fx: r.fx || '' });
+        BACKGROUNDS.push({ id, n: pal[1] + (TPL_NAMES[tpl] ? ' ' + TPL_NAMES[tpl] : ''), cat, free: !!plan.free, tpl, css: r.css, fx: r.fx || '' });
       }
     }
   }
@@ -408,12 +620,19 @@ function userBg(username) {
   return id;
 }
 /* fon uchun: { cls, style, fx } — elementga class, style va ichki effekt div */
-function bgAttr(id) {
+function bgAttr(id, tint) {
   const d = BG_MAP[id];
   if (!d) return { cls: '', style: '', fx: '' };
+  if (tint && validHex(tint) && d.tpl) {
+    const [a, b, c] = tintPal(tint);
+    const r = BG_TPL[d.tpl](['custom', 'Maxsus', a, b, c]);
+    return { cls: 'pbg', style: r.css, fx: `<div class="pbg-fx" style="${r.fx || ''}"></div>` };
+  }
   if (d.legacy) return { cls: `pbg pbg-${id}`, style: '', fx: '<div class="pbg-fx"></div>' };
   return { cls: 'pbg', style: d.css, fx: `<div class="pbg-fx" style="${d.fx}"></div>` };
 }
+/* foydalanuvchi foni rangi bilan */
+function userBgAttr(username) { return bgAttr(userBg(username), tintOf(getPerks(username), 'bg')); }
 
 /* ---------------- ism effektlari: 100 xil ---------------- */
 const FXP = [ // [id, nomi, gradient ranglari]
@@ -437,9 +656,10 @@ FX_STYLES.forEach(([st, suf], si) => FXP.forEach(([id, n, cols]) => {
   NAME_FX.push({ id: si === 0 ? id : `${id}-${st}`, n: n + suf, st, grad: `linear-gradient(90deg,${cols.join(',')})`, glow: cols[1] });
 }));
 const NAME_FX_MAP = Object.fromEntries(NAME_FX.map(x => [x.id, x]));
-function fxAttr(id) {
+function fxAttr(id, tint) {
   const f = NAME_FX_MAP[id];
   if (!f) return { cls: '', style: '' };
+  if (tint && validHex(tint)) { const [a, b, c] = tintPal(tint); return { cls: ` fx fxs-${f.st}`, style: ` style="--fx:linear-gradient(90deg,${c},${a},${b},${a},${c});--fg:${a}"` }; }
   return { cls: ` fx fxs-${f.st}`, style: ` style="--fx:${f.grad};--fg:${f.glow}"` };
 }
 
@@ -461,9 +681,10 @@ RING_STYLES.forEach(([st, suf], si) => RINGP.forEach(([id, n, a, b, c]) => {
   RINGS.push({ id: si === 0 ? id : `${id}-${st}`, n: n + suf, st, a, b, c });
 }));
 const RINGS_MAP = Object.fromEntries(RINGS.map(x => [x.id, x]));
-function ringAttr(id) {
+function ringAttr(id, tint) {
   const r = RINGS_MAP[id];
   if (!r) return { cls: '', style: '' };
+  if (tint && validHex(tint)) { const [a, b, c] = tintPal(tint); return { cls: ` ringed rs-${r.st}`, style: `--r1:${b};--r2:${a};--r3:${c}` }; }
   return { cls: ` ringed rs-${r.st}`, style: `--r1:${r.a};--r2:${r.b};--r3:${r.c}` };
 }
 

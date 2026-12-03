@@ -69,14 +69,8 @@ function pairKey(a, b) { return [a, b].sort().join('__'); }
 function isAdmin() { return !!(auth.currentUser && auth.currentUser.email === FORUM_CONFIG.adminEmail); }
 function usernameToEmail(u) { return u + FORUM_CONFIG.emailSuffix; }
 
-/* matn: havola, @mention, #teg */
-function rich(text) {
-  let h = esc(text);
-  h = h.replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g, (m) => `<a href="#" data-act="ext" data-url="${m}">${m.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48)}${m.length > 60 ? '…' : ''}</a>`);
-  h = h.replace(/(^|[\s(])@([a-z0-9_]{3,20})\b/gi, (m, p, u) => `${p}<a href="#" data-act="user" data-u="${u.toLowerCase()}">@${u}</a>`);
-  h = h.replace(/(^|[\s(])#([\p{L}0-9_]{2,40})/gu, (m, p, t) => `${p}<a href="#" data-act="tag" data-tag="${esc(t.toLowerCase())}">#${t}</a>`);
-  return h;
-}
+/* matn: havola, @mention, #teg, kod — richtext.js da */
+function rich(text) { return richText(text); }
 function extractTags(text) { return [...new Set((String(text).match(/#[\p{L}0-9_]{2,40}/gu) || []).map(t => t.slice(1).toLowerCase()))].slice(0, 10); }
 function extractMentions(text) { return [...new Set((String(text).match(/(^|[\s(])@([a-z0-9_]{3,20})\b/gi) || []).map(m => m.trim().replace(/^\(?@/, '').toLowerCase()))].slice(0, 8); }
 function firstUrl(text) { const m = String(text).match(/https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/); return m ? m[0] : null; }
@@ -105,7 +99,7 @@ function cacheUser(u) { if (u && u.username) { S.users[u.username] = u; S.usersT
 function avatar(u, size, opts) {
   opts = opts || {};
   const p = u ? getPerks(u.username) : {};
-  const ring = (u && premiumActive(p) && p.ring) ? ringAttr(opts.ring || p.ring) : (opts.ring ? ringAttr(opts.ring) : { cls: '', style: '' });
+  const ring = (u && premiumActive(p) && p.ring && !opts.ring) ? ringAttr(p.ring, tintOf(p, 'ring')) : (opts.ring ? ringAttr(opts.ring, opts.ringTint) : { cls: '', style: '' });
   const cls = `av ${size || ''}${opts.noRing ? '' : ring.cls}`;
   const src = u && safeUrl(u.avatar);
   const inner = src ? `<img src="${esc(src)}" alt="" loading="lazy" draggable="false">` : `<div class="av-in">${esc(initials(u ? u.name : '?'))}</div>`;
@@ -410,7 +404,9 @@ function routeTo(route) {
   if (!route) return;
   if (route.type === 'u') go('profile', route.id);
   else if (route.type === 'post') go('post', route.id);
-  else if (route.type === 'chat') go('messages', route.id);
+  else if (route.type === 'chat') go('messages', { type: 'dm', id: route.id });
+  else if (route.type === 'group') go('messages', { type: 'group', id: route.id });
+  else if (route.type === 'arena') go('arena', route.id || null);
   else if (route.type === 'premium') go('premium');
   else if (route.type === 'activity') go('activity');
 }
@@ -432,5 +428,19 @@ function updateBadge(count) {
 }
 
 /* onlayn/oflayn */
+/* yangi qo'shilgan elementlarda emoji va @mention larni avtomatik qayta ishlash */
+let _enhQueue = new Set(), _enhRaf = 0;
+new MutationObserver((muts) => {
+  for (const m of muts) for (const n of m.addedNodes) {
+    if (n.nodeType !== 1 || (n.tagName === 'IMG' && n.classList.contains('emo'))) continue;
+    if (n.closest && n.closest('textarea, input, .no-enhance')) continue;
+    _enhQueue.add(n);
+  }
+  if (_enhQueue.size && !_enhRaf) _enhRaf = requestAnimationFrame(() => {
+    const list = [..._enhQueue]; _enhQueue.clear(); _enhRaf = 0;
+    list.forEach(n => { if (n.isConnected && typeof enhance === 'function') enhance(n); });
+  });
+}).observe(document.documentElement, { childList: true, subtree: true });
+
 function updateOnline() { $('#offline').classList.toggle('hidden', navigator.onLine); }
 addEventListener('online', updateOnline); addEventListener('offline', updateOnline);

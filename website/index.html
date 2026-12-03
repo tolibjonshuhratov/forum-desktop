@@ -4,71 +4,90 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Forum — IT hamjamiyati uchun desktop ilova</title>
-<meta name="description" content="Forum — dasturchilar, dizaynerlar va IT mutaxassislari uchun Windows va macOS ilovasi: Threads uslubidagi lenta, Telegram kabi chat, Premium.">
+<meta name="description" content="Forum — dasturchilar va IT mutaxassislari uchun Windows va macOS ilovasi: lenta, chat va guruhlar, video qo'ng'iroqlar, kod Arenasi, Premium.">
 <meta property="og:title" content="Forum — IT hamjamiyati uchun desktop ilova">
 <meta property="og:description" content="Windows va macOS uchun bepul yuklab oling.">
 <meta property="og:image" content="assets/og.png">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-win" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.5l8-1.1v7.1H3zM12 4.3L21 3v8.5h-9zM3 12.5h8v7.1l-8-1.1zM12 12.5h9V21l-9-1.3z"/></symbol>
+  <symbol id="i-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.5 1.3-2.6-.1 0-2.5-1-2.5-3.8zM14.2 5.8c.6-.8 1.1-1.9.9-3-1 0-2.1.6-2.8 1.4-.6.7-1.1 1.8-1 2.9 1.1.1 2.2-.5 2.9-1.3z"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-feed" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 8h10M7 12h10M7 16h6"/></g></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.5-4.4a8.4 8.4 0 1 1 15.5-4.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-1.8 11H4.8z M5 16h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></g></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a4 4 0 0 1-3 3.9M7 5H4v2a4 4 0 0 0 3 3.9"/></g></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></g></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></g></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></g></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
 
 <header class="nav" id="nav">
   <div class="wrap nav-in">
-    <a href="#" class="brand"><img src="assets/logo.png" alt=""><span>Forum</span></a>
+    <a href="./" class="brand"><img src="assets/logo.png" alt=""><span>Forum</span></a>
     <nav class="links">
       <a href="#features">Imkoniyatlar</a>
+      <a href="#arena">Arena</a>
       <a href="#premium">Premium</a>
       <a href="#install">O'rnatish</a>
-      <a href="#faq">Savollar</a>
+      <a href="support.html">Yordam</a>
     </nav>
-    <a href="#download" class="btn btn-white btn-sm" data-dl="auto"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg><span>Yuklab olish</span></a>
+    <a href="#download" class="btn btn-white btn-sm" data-dl="auto"><svg><use href="#i-dl"/></svg><span>Yuklab olish</span></a>
   </div>
 </header>
 
-<!-- HERO -->
 <section class="hero" id="download">
-  <div class="hero-bg"><div class="grid"></div><div class="glow g1"></div><div class="glow g2"></div></div>
+  <div class="hero-bg"><div class="grid"></div><div class="glow g1"></div><div class="glow g2"></div><div class="noise"></div></div>
   <div class="wrap hero-in">
-    <div class="pill reveal"><span class="dot"></span><span id="verPill">Yangi: Forum desktop chiqdi</span></div>
+    <div class="pill reveal"><span class="dot"></span><span id="verPill">Yangi: qo'ng'iroqlar, guruhlar va kod Arenasi</span></div>
     <h1 class="reveal">IT hamjamiyati<br><span class="shine">endi kompyuteringizda.</span></h1>
-    <p class="lead reveal">Fikr va loyihalaringizni ulashing, hamkasblarga obuna bo'ling va bevosita yozishing. Windows va macOS uchun tez, chiroyli va bepul.</p>
+    <p class="lead reveal">Fikr va loyihalaringizni ulashing, guruhlarda gaplashing, video qo'ng'iroq qiling va Arenada kod yozib VC yutib oling. Windows va macOS uchun — bepul.</p>
     <div class="cta reveal">
-      <a class="btn btn-white btn-lg" id="dlMain" href="#install"><span class="os-ico" id="dlMainIco"></span><span><b id="dlMainTitle">Yuklab olish</b><small id="dlMainSub">Windows va macOS</small></span></a>
-      <a class="btn btn-ghost btn-lg" id="dlAlt" href="#install"><span id="dlAltTitle">Boshqa tizimlar</span></a>
+      <a class="btn btn-white btn-lg" id="dlMain" href="#install"><svg class="os-ico" id="dlMainIco"><use href="#i-win"/></svg><span><b id="dlMainTitle">Yuklab olish</b><small id="dlMainSub">Windows va macOS</small></span></a>
+      <a class="btn btn-ghost btn-lg" id="dlAlt" href="#install"><svg class="os-ico" id="dlAltIco"><use href="#i-apple"/></svg><span id="dlAltTitle">Boshqa tizim</span></a>
     </div>
-    <div class="meta reveal" id="dlMeta">Windows 10/11 (64-bit) · macOS 11+ (Apple Silicon va Intel)</div>
+    <div class="meta reveal" id="dlMeta">Windows 10/11 (64-bit) · macOS 11+ (Apple Silicon va Intel) · Avtomatik yangilanadi</div>
 
     <div class="shot-wrap reveal">
       <div class="window">
         <div class="win-bar"><i></i><i></i><i></i><span>Forum</span></div>
         <img src="assets/shot-home.jpg" alt="Forum ilovasi — bosh sahifa">
       </div>
-      <div class="float-card fc1"><img src="assets/app-icon.png" alt=""><div><b>Aziza Karimova</b><span>Ertaga demo qilamizmi?</span></div></div>
-      <div class="float-card fc2"><span class="heart">❤</span><div><b>+342</b><span>postingizni yoqtirishdi</span></div></div>
+      <div class="float-card fc1"><span class="fc-ico green"><svg><use href="#i-phone"/></svg></span><div><b>Video qo'ng'iroq</b><span>Ekran ulashish bilan</span></div></div>
+      <div class="float-card fc2"><span class="fc-ico gold"><svg><use href="#i-trophy"/></svg></span><div><b>+5 VC</b><span>Arena masalasi yechildi</span></div></div>
     </div>
   </div>
 </section>
 
 <section class="strip">
   <div class="wrap strip-in">
-    <span>🪟 Windows .exe o'rnatgich</span><span>🍎 macOS .dmg (Universal)</span><span>🔔 Ovozli bildirishnomalar</span><span>🔒 Firebase xavfsizligi</span><span>⚡ Real vaqt</span>
+    <span><svg><use href="#i-win"/></svg>Windows o'rnatgich</span><span><svg><use href="#i-apple"/></svg>macOS Universal</span><span><svg><use href="#i-bolt"/></svg>Avtomatik yangilanish</span><span><svg><use href="#i-lock"/></svg>Firebase xavfsizligi</span><span><svg><use href="#i-bell"/></svg>Ovozli bildirishnomalar</span>
   </div>
 </section>
 
-<!-- FEATURES -->
 <section class="sec" id="features">
   <div class="wrap">
-    <div class="sec-head reveal"><span class="kicker">Imkoniyatlar</span><h2>Hamma narsa — bitta ilovada</h2><p>Lenta, chat, profil va Premium. Saytga kirib o'tirmasdan, ish stolingizdan.</p></div>
+    <div class="sec-head reveal"><span class="kicker">Imkoniyatlar</span><h2>Hamma narsa — bitta ilovada</h2><p>Lenta, chat, qo'ng'iroqlar, Arena va Premium. Saytga kirib o'tirmasdan, ish stolingizdan.</p></div>
     <div class="feat-grid">
-      <div class="feat reveal"><div class="fi">🧵</div><h3>Threads uslubidagi lenta</h3><p>Matn, 4 tagacha rasm va havolalar (avtomatik ko'rinish bilan). #teglar, @eslatmalar, like, javob, saqlash.</p></div>
-      <div class="feat reveal"><div class="fi">💬</div><h3>Telegram kabi chat</h3><p>Shaxsiy xabarlar: javob berish, tahrirlash, reaksiyalar, rasm, ovozli xabar, "yozmoqda…" va o'qildi belgilari.</p></div>
-      <div class="feat reveal"><div class="fi">🔔</div><h3>Ovozli bildirishnomalar</h3><p>Yangi xabar, obunalaringiz posti, like va obunalar — tizim bildirishnomasi va ovoz bilan (ruxsat bersangiz).</p></div>
-      <div class="feat reveal"><div class="fi">🖥️</div><h3>Menu bar va tray</h3><p>macOS'da yuqori menu bar'da, Windows'da tray'da doim tayyor. Oynani yopsangiz ham xabarlar keladi.</p></div>
-      <div class="feat reveal"><div class="fi">👤</div><h3>Chiroyli profil</h3><p>IT soha, daraja, bio, ko'nikmalar, joylashuv, sayt, obunachilar va animatsion fon.</p></div>
-      <div class="feat reveal"><div class="fi">👑</div><h3>Premium</h3><p>600 ta emoji status (islomiy belgilar bilan), 500 ta fon, 100 ta ism effekti va 100 ta avatar halqasi.</p></div>
+      <div class="feat reveal"><div class="fi"><svg><use href="#i-feed"/></svg></div><h3>Zamonaviy lenta</h3><p>Matn, rasmlar, havolalar, rangli kod bloklari, so'rovnomalar, iqtibos bilan ulashish, mavzular va haqiqiy @eslatmalar.</p></div>
+      <div class="feat reveal"><div class="fi"><svg><use href="#i-chat"/></svg></div><h3>Chat va guruhlar</h3><p>Telegram kabi tezkor: javob, tahrirlash, reaksiya, yuborish, mahkamlash, to'lqinli ovozli xabarlar va guruhlar.</p></div>
+      <div class="feat reveal"><div class="fi"><svg><use href="#i-phone"/></svg></div><h3>Qo'ng'iroqlar</h3><p>Ovozli va video qo'ng'iroq, mikrofon/kamera boshqaruvi va <b>ekran ulashish</b> — ish uchrashuvlari uchun ideal.</p></div>
+      <div class="feat reveal"><div class="fi"><svg><use href="#i-code"/></svg></div><h3>Kod Arenasi</h3><p>JavaScript va Python'da real kod yozing, testlardan o'ting, qiyin masalalar uchun VC yutib oling.</p></div>
+      <div class="feat reveal"><div class="fi"><svg><use href="#i-trophy"/></svg></div><h3>Haftalik musobaqalar</h3><p>Vaqt chegarali bellashuvlar, jonli reyting va g'oliblarga VC sovrinlari.</p></div>
+      <div class="feat reveal"><div class="fi"><svg><use href="#i-crown"/></svg></div><h3>Premium</h3><p>900 ta emoji (bayroqlar, gerblar, islomiy belgilar), 500 ta fon, 100 ism effekti va 100 avatar halqasi — rangini o'zingiz tanlaysiz.</p></div>
     </div>
   </div>
 </section>
@@ -76,46 +95,68 @@
 <section class="sec show">
   <div class="wrap show-in">
     <div class="show-txt reveal"><span class="kicker">Xabarlar</span><h2>Yozishmalar — tez va qulay</h2>
-      <ul class="ticks"><li>Javob berish, tahrirlash va reaksiyalar</li><li>Rasm va ovozli xabarlar</li><li>Onlayn holat va o'qildi belgilari</li><li>Dock / taskbar'da o'qilmaganlar soni</li></ul></div>
+      <ul class="ticks"><li>Shaxsiy chatlar va guruhlar (admin, a'zolar, mahkamlash)</li><li>O'ng tugma menyusi: javob, reaksiya, yuborish, o'chirish</li><li>To'lqinli ovozli xabarlar va 1.5x/2x tezlik</li><li>Ovozli va video qo'ng'iroq, ekran ulashish</li></ul></div>
     <div class="show-img reveal"><div class="window sm"><div class="win-bar"><i></i><i></i><i></i></div><img src="assets/shot-chat.jpg" alt="Chat"></div></div>
+  </div>
+</section>
+
+<section class="sec arena-sec" id="arena">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="kicker green">Forum Arena</span><h2>Kod yozing. Yeching. VC yuting.</h2><p>Test savollari, "nima chiqadi?" topishmoqlari va real dasturlash masalalari — oson darajadan ekspertgacha.</p></div>
+    <div class="arena-grid">
+      <div class="code-demo reveal">
+        <div class="cd-bar"><i></i><i></i><i></i><span>solve.py</span><em>Python</em></div>
+<pre><span class="k">def</span> <span class="f">solve</span>(a):
+    <span class="c"># eng katta qism-massiv yig'indisi</span>
+    best = cur = a[<span class="n">0</span>]
+    <span class="k">for</span> x <span class="k">in</span> a[<span class="n">1</span>:]:
+        cur = <span class="f">max</span>(x, cur + x)
+        best = <span class="f">max</span>(best, cur)
+    <span class="k">return</span> best</pre>
+        <div class="cd-tests"><span class="ok"><svg><use href="#i-check"/></svg>Test 1</span><span class="ok"><svg><use href="#i-check"/></svg>Test 2</span><span class="ok"><svg><use href="#i-check"/></svg>Test 3</span><b>+40 ball · +5 VC</b></div>
+      </div>
+      <div class="arena-list reveal">
+        <div class="al-item"><span class="lvl e">Oson</span><b>Test va "nima chiqadi?"</b><span>JS, Python, C++, Java, Go, SQL, Git…</span></div>
+        <div class="al-item"><span class="lvl m">O'rta</span><b>Algoritmlar</b><span>Satrlar, massivlar, matematika</span></div>
+        <div class="al-item"><span class="lvl h">Qiyin</span><b>Har bir yechim — 5 VC</b><span>Tub sonlar, qavslar, dinamik dasturlash</span></div>
+        <div class="al-item"><span class="lvl x">Ekspert</span><b>Haftalik musobaqa</b><span>Jonli reyting, sovrinlar, vaqt chegarasi</span></div>
+      </div>
+    </div>
   </div>
 </section>
 
 <section class="sec show rev">
   <div class="wrap show-in">
     <div class="show-txt reveal"><span class="kicker">Profil</span><h2>Siz kimligingizni ko'rsating</h2>
-      <ul class="ticks"><li>Frontend, Backend, AI/ML, Dizayn… 15 ta IT soha</li><li>Ko'nikmalar, bio, sayt va GitHub</li><li>Obunachilar va umumiy tanishlar</li><li>Profilni to'ldirish ko'rsatkichi</li></ul></div>
+      <ul class="ticks"><li>15 ta IT soha, daraja va ko'nikmalar</li><li>"Ishga ochiq" / "Frilans" holati</li><li>Bio, joylashuv, sayt, Telegram</li><li>Animatsion fon va avatar halqasi</li></ul></div>
     <div class="show-img reveal"><div class="window sm"><div class="win-bar"><i></i><i></i><i></i></div><img src="assets/shot-profile.jpg" alt="Profil"></div></div>
   </div>
 </section>
 
-<!-- PREMIUM -->
 <section class="sec prem" id="premium">
   <div class="wrap">
-    <div class="sec-head reveal"><span class="kicker gold">Forum Premium</span><h2>Profilingizni boshqalardan ajrating</h2><p>Premium VC (virtual coin) evaziga olinadi. Klassik fonlar esa hamma uchun bepul.</p></div>
+    <div class="sec-head reveal"><span class="kicker gold">Forum Premium</span><h2>Profilingizni boshqalardan ajrating</h2><p>Premium VC evaziga olinadi — VC ni Arenada o'zingiz ishlab olasiz. Klassik fonlar hamma uchun bepul.</p></div>
     <div class="plans">
       <div class="plan reveal"><h3>1 hafta</h3><p>Sinab ko'rish</p><div class="price">100 <small>VC</small></div></div>
       <div class="plan hot reveal"><span class="tag">Ommabop</span><h3>1 oy</h3><p>Eng ommabop</p><div class="price">500 <small>VC</small></div></div>
       <div class="plan reveal"><h3>1 yil</h3><p>2 oy bepul</p><div class="price">6 000 <small>VC</small></div></div>
     </div>
+    <div class="prem-stats reveal"><div><b>900</b><span>emoji status</span></div><div><b>500</b><span>profil foni</span></div><div><b>100</b><span>ism effekti</span></div><div><b>100</b><span>avatar halqasi</span></div></div>
     <div class="prem-shot reveal"><div class="window"><div class="win-bar"><i></i><i></i><i></i></div><img src="assets/shot-premium.jpg" alt="Premium"></div></div>
   </div>
 </section>
 
-<!-- INSTALL -->
 <section class="sec" id="install">
   <div class="wrap">
-    <div class="sec-head reveal"><span class="kicker">O'rnatish</span><h2>1 daqiqada tayyor</h2><p>Tizimingizni tanlang va qadamlarni bajaring.</p></div>
-    <div class="os-tabs reveal"><button data-os="win" class="on">🪟 Windows</button><button data-os="mac">🍎 macOS</button></div>
-
+    <div class="sec-head reveal"><span class="kicker">O'rnatish</span><h2>1 daqiqada tayyor</h2><p>Bir marta o'rnatasiz — keyin Forum o'zi yangilanadi.</p></div>
+    <div class="os-tabs reveal"><button data-os="win" class="on"><svg><use href="#i-win"/></svg>Windows</button><button data-os="mac"><svg><use href="#i-apple"/></svg>macOS</button></div>
     <div class="os-pane" id="pane-win">
       <div class="steps">
-        <div class="step reveal"><b>1</b><h4>Yuklab oling</h4><p><code>Forum-Setup.exe</code> faylini yuklab oling.</p><a class="btn btn-white" data-dl="win">Windows uchun yuklab olish</a></div>
-        <div class="step reveal"><b>2</b><h4>O'rnating</h4><p>Faylni oching. "Windows protected your PC" chiqsa — <b>More info → Run anyway</b>. Keyin <b>Next → Install</b>.</p></div>
-        <div class="step reveal"><b>3</b><h4>Kiring</h4><p>Ish stolidagi <b>Forum</b> ikonkasi orqali oching va akkaunt oching yoki LinkTalk akkauntingiz bilan kiring.</p></div>
+        <div class="step reveal"><b>1</b><h4>Yuklab oling</h4><p><code>Forum-Setup.exe</code> faylini yuklab oling. Brauzer so'rasa — <b>Keep / Saqlash</b>.</p><a class="btn btn-white" data-dl="win"><svg><use href="#i-dl"/></svg>Windows uchun</a></div>
+        <div class="step reveal"><b>2</b><h4>O'rnating</h4><p>"Windows protected your PC" chiqsa — <b>More info → Run anyway</b>. Keyin <b>Next → Install</b>.</p></div>
+        <div class="step reveal"><b>3</b><h4>Kiring</h4><p>Ish stolidagi <b>Forum</b> ikonkasi orqali oching va akkaunt oching.</p></div>
       </div>
     </div>
-
     <div class="os-pane hidden" id="pane-mac">
       <div class="mac-install reveal">
         <div class="dmg-demo">
@@ -125,7 +166,7 @@
               <div class="dmg-title">Forum'ni o'rnating</div>
               <div class="dmg-row">
                 <div class="dmg-app"><img src="assets/app-icon.png" alt=""><span>Forum</span></div>
-                <div class="dmg-arrow">→</div>
+                <div class="dmg-arrow"><svg><use href="#i-arrow"/></svg></div>
                 <div class="dmg-folder"><div class="folder"><svg viewBox="0 0 64 52"><path d="M4 8a4 4 0 0 1 4-4h16l6 6h26a4 4 0 0 1 4 4v30a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#4aa3ff"/><path d="M4 16h56v28a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#6cb8ff"/><path d="M24 26h16M24 32h16M24 38h10" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".85"/></svg></div><span>Applications</span></div>
               </div>
               <div class="drag-ghost"><img src="assets/app-icon.png" alt=""></div>
@@ -133,26 +174,25 @@
           </div>
         </div>
         <div class="steps">
-          <div class="step"><b>1</b><h4>Yuklab oling</h4><p><code>Forum-mac.dmg</code> — Apple Silicon (M1–M4) va Intel uchun bitta fayl.</p><a class="btn btn-white" data-dl="mac">macOS uchun yuklab olish</a></div>
-          <div class="step"><b>2</b><h4>Applications'ga torting</h4><p>DMG ochilganda <b>Forum</b> ikonkasini <b>Applications</b> papkasiga sudrab tashlang (animatsiyadagidek).</p></div>
-          <div class="step"><b>3</b><h4>Birinchi ochish</h4><p>Applications → Forum ustida <b>o'ng tugma → Open → Open</b>. macOS 15+ da: <b>System Settings → Privacy &amp; Security → Open Anyway</b>.</p>
+          <div class="step"><b>1</b><h4>Yuklab oling</h4><p><code>Forum-mac.dmg</code> — Apple Silicon (M1–M4) va Intel uchun bitta fayl.</p><a class="btn btn-white" data-dl="mac"><svg><use href="#i-dl"/></svg>macOS uchun</a></div>
+          <div class="step"><b>2</b><h4>Applications'ga torting</h4><p>DMG ochilganda <b>Forum</b> ikonkasini <b>Applications</b> papkasiga sudrab tashlang.</p></div>
+          <div class="step"><b>3</b><h4>Birinchi ochish</h4><p>Ochilmasa: <b>System Settings → Privacy &amp; Security → Open Anyway</b> (faqat bir marta).</p>
             <div class="cmd"><code id="xattrCmd">xattr -cr /Applications/Forum.app</code><button data-copy="xattrCmd">Nusxalash</button></div>
-            <small>Agar "shikastlangan" (damaged) desa — Terminal'da shu buyruqni bir marta bajaring.</small></div>
+            <small>"Damaged" desa — Terminal'da shu buyruqni bir marta bajaring.</small></div>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- FAQ -->
 <section class="sec" id="faq">
   <div class="wrap narrow">
     <div class="sec-head reveal"><span class="kicker">Savollar</span><h2>Ko'p beriladigan savollar</h2></div>
-    <details class="reveal"><summary>Forum bepulmi?</summary><p>Ha. Lenta, chat, profil va klassik fonlar to'liq bepul. Premium — ixtiyoriy, VC evaziga.</p></details>
-    <details class="reveal"><summary>LinkTalk akkauntim bilan kirsam bo'ladimi?</summary><p>Ha — Forum LinkTalk bilan umumiy akkaunt tizimidan foydalanadi. Premium va obunalar ham umumiy.</p></details>
-    <details class="reveal"><summary>Video yuklasa bo'ladimi?</summary><p>Lentaga matn, rasm va havolalar joylanadi. Videolar qo'llab-quvvatlanmaydi — lenta tez va yengil qolishi uchun.</p></details>
-    <details class="reveal"><summary>Bildirishnomalar kelmayapti</summary><p>Ilova ichida Sozlamalar → Bildirishnomalar → "Sinab ko'rish". macOS'da System Settings → Notifications → Forum, Windows'da Settings → System → Notifications bo'limida ruxsat berilganini tekshiring.</p></details>
-    <details class="reveal"><summary>Yangilanishlar qanday keladi?</summary><p>Ilova yangi versiya chiqqanini o'zi tekshiradi va bildirishnoma beradi — shu saytdan yangisini yuklab olasiz.</p></details>
+    <details class="reveal"><summary>Forum bepulmi?</summary><p>Ha. Lenta, chat, guruhlar, qo'ng'iroqlar, Arena va klassik fonlar to'liq bepul. Premium — ixtiyoriy, VC evaziga.</p></details>
+    <details class="reveal"><summary>VC ni qanday olaman?</summary><p>Arenada qiyin va ekspert darajadagi masalalarni yeching — har biri uchun 5 VC. Haftalik musobaqa g'oliblariga ko'proq VC beriladi.</p></details>
+    <details class="reveal"><summary>Yangilanishlar qanday keladi?</summary><p>Avtomatik. Kichik yangiliklar ilovaning o'ziga darhol keladi, katta yangilanishda "Yangilash" tugmasi chiqadi — bosasiz, Forum o'zi yangilanib, qayta ochiladi.</p></details>
+    <details class="reveal"><summary>Akkauntim bloklandi / kira olmayapman</summary><p><a href="support.html">Yordam markazi</a>ga murojaat qiling — administrator ko'rib chiqadi va javob beradi.</p></details>
+    <details class="reveal"><summary>Bildirishnomalar kelmayapti</summary><p>Ilovada Sozlamalar → Bildirishnomalar → "Sinab ko'rish". macOS: System Settings → Notifications → Forum. Windows: Settings → System → Notifications.</p></details>
   </div>
 </section>
 
@@ -160,12 +200,12 @@
   <div class="wrap final-in reveal">
     <img src="assets/app-icon.png" alt="">
     <h2>Bugunoq qo'shiling</h2>
-    <p>Minglab IT mutaxassislari allaqachon Forum'da.</p>
-    <div class="cta"><a class="btn btn-white btn-lg" data-dl="win">🪟 Windows</a><a class="btn btn-white btn-lg" data-dl="mac">🍎 macOS</a></div>
+    <p>IT mutaxassislari hamjamiyati sizni kutmoqda.</p>
+    <div class="cta"><a class="btn btn-white btn-lg" data-dl="win"><svg><use href="#i-win"/></svg>Windows</a><a class="btn btn-white btn-lg" data-dl="mac"><svg><use href="#i-apple"/></svg>macOS</a></div>
   </div>
 </section>
 
-<footer class="foot"><div class="wrap foot-in"><div class="brand"><img src="assets/logo.png" alt=""><span>Forum</span></div><span>© 2026 Forum · <a id="ghLink" href="#">GitHub</a> · O'zbekistonda ❤️ bilan yaratildi</span></div></footer>
+<footer class="foot"><div class="wrap foot-in"><div class="brand"><img src="assets/logo.png" alt=""><span>Forum</span></div><span>© 2026 Forum · <a href="support.html">Yordam markazi</a> · <a id="ghLink" href="#">GitHub</a></span></div></footer>
 
 <div class="toast" id="toast"></div>
 <script src="config.js"></script>

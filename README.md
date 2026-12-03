@@ -121,18 +121,26 @@ npm start
 
 ---
 
-## Ilovada nimalar bor
+## Ilovada nimalar bor (v1.3)
 
-- **Kirish / ro'yxatdan o'tish:** ism, username, parol → 2-qadamda IT soha (15 ta: Frontend, Backend, AI/ML, Dizayn…) va daraja. LinkTalk akkaunti bilan ham kirsa bo'ladi.
-- **Lenta (Threads uslubida):** "Siz uchun", "Obunalar", "Trend". Matn, 4 tagacha rasm (qo'yish, sudrab tashlash, Ctrl+V), havola oldindan ko'rinishi, #teglar, @eslatmalar, like, javoblar, saqlash, ulashish, tahrirlash. Video yo'q.
-- **Chat (Telegram uslubida, LinkTalk bilan umumiy):** javob berish, tahrirlash (↑ tugma), reaksiyalar, rasm, ovozli xabar, yozmoqda…, ✓✓ o'qildi, onlayn holat, postni xabarda yuborish.
-- **Bildirishnomalar:** yangi xabar, obunalaringiz posti (yoki hammaning), like/javob/obuna/eslatma — tizim bildirishnomasi + ovoz (Forum ovozi / tizim ovozi / o'chiq). Birinchi kirishda ruxsat so'raladi. Dock va taskbar'da o'qilmaganlar soni.
-- **macOS menu bar / Windows tray:** Yangi post, Xabarlar (soni bilan), Faollik, Profil, Premium, "Bezovta qilmaslik", yangilanish tekshiruvi. Oynani yopsangiz ham fonda ishlaydi. Yuqori menyuda yorliqlar: ⌘N yangi post, ⌘K qidiruv, ⌘1–6 bo'limlar, ⌘, sozlamalar.
-- **Profil:** animatsion fon, avatar halqasi, IT soha va daraja, bio, joylashuv, sayt, ko'nikmalar, obunachilar ro'yxati, umumiy tanishlar, postlar / rasmlar / saqlanganlar, to'ldirish foizi.
-- **Premium (alohida sahifa):** 600 ta emoji (6 toifa, jumladan Islomiy), 500 ta fon (100 tasi bepul klassik), 100 ta ism effekti, 100 ta avatar halqasi, jonli ko'rinish (sotib olishdan oldin sinab ko'rish), taqqoslash jadvali. Premium faol paytida qayta sotib olish yopiq (ikki marta to'lov yo'q). Kimningdir emojisi yoki galochkasini bosish — Premium haqida oyna va "Premium olish" tugmasi.
-- **Admin panel** (`tolibjon` akkaunti): statistika, VC berish/olish, galochka berish/olish, post yozishni cheklash, foydalanuvchi postlarini o'chirish, istalgan postni tahrirlash/o'chirish. Premiumni bevosita bermaydi — foydalanuvchi uni VC evaziga o'zi oladi. Forum admin panelida chatlar ko'rinmaydi.
-- **Sozlamalar:** qorong'i/yorug'/tizim mavzusi, matn o'lchami, bildirishnoma va ovoz, kompyuter yonganda ishga tushish, trayda qolish, parolni o'zgartirish.
-- **Havolalar:** `forum://u/username`, `forum://post/ID` — ilovani to'g'ridan-to'g'ri shu sahifada ochadi.
+- **Kirish / ro'yxatdan o'tish:** ism, username, parol → IT soha (15 ta) va daraja.
+- **Lenta (Threads uslubida):** "Siz uchun", "Obunalar", "Trend". Matn, 4 tagacha rasm, havolalar (to'liq `https://` manzil bosiladigan bo'ladi), rangli **kod bloklari** (```` ```js ```` … ```` ``` ````, "Nusxalash" tugmasi), `inline kod`, **so'rovnomalar**, **iqtibos bilan ulashish**, **mavzular** (Frontend, Backend, AI…), #teglar. `@eslatma` faqat bunday foydalanuvchi haqiqatan mavjud bo'lsa ajratib ko'rsatiladi.
+- **Chat va guruhlar (Telegram uslubida):** o'ng tugma menyusi (reaksiya, javob, nusxalash, tahrirlash, yuborish, mahkamlash, o'chirish), ikki marta bosish — javob, to'lqinli **ovozli xabarlar** (1x/1.5x/2x, o'tkazish), videolar ixcham ko'rinishda, **guruhlar** (egasi, adminlar, a'zo qo'shish/chiqarish, chiqib ketish, egalikni topshirish), mahkamlangan xabar.
+- **Qo'ng'iroqlar:** ovozli va video qo'ng'iroq, mikrofon/kamera yoqish-o'chirish, **ekran yoki oynani ulashish**, kichik oyna rejimi, qo'ng'iroq tarixi chatda.
+- **Arena (kod mashqi):** test, "nima chiqadi?" va real kod masalalari (JavaScript / Python — kompyuterning o'zida xavfsiz ishga tushadi), 4 daraja, urinishlar soni, reyting. **Qiyin va ekspert masalalar — 5 VC.** Javoblar Firestore qoidalarida tekshiriladi — aldab VC olib bo'lmaydi.
+- **Musobaqalar:** admin xohlagan paytda ochadi (vaqt, masalalar, sovrinlar). O'ng panelda Premium kartasi ostida ko'rinadi, jonli reyting, admin g'oliblarga bir tugma bilan VC beradi.
+- **Premium:** 900 ta emoji (klassik, premium, afsonaviy, islomiy, **hayvonlar**, **gerblar**, **bayroqlar**, kayfiyat, dasturchi), 500 ta fon, 100 ism effekti, 100 avatar halqasi. Emoji, fon, effekt va halqa **rangini o'zingiz tanlaysiz**. Har bo'lim "Hammasini ko'rsatish / Kamroq" bilan yig'iladi.
+- **Profil:** "Ishga ochiq / Frilans / Xodim qidiryapman / Band" holati, Telegram, ko'nikmalar, animatsion fon.
+- **Yordam markazi:** ilovada (Sozlamalar → Yordam markazi) va saytda (`support.html`, akkauntsiz ham). Bloklangan foydalanuvchiga ilovada banner va murojaat tugmasi ko'rinadi.
+- **Admin panel** (`tolibjon`): VC berish va **olish**, galochka, cheklash, postlar, **Arena masalalari** (qo'shish/tahrirlash/o'chirish, boshlang'ich 39 ta masalani bir tugmada yuklash), **musobaqalar**, **murojaatlarga javob**. Admin uchun barcha Premium imkoniyatlari bepul.
+- **Bildirishnomalar, macOS menu bar / Windows tray, avtomatik yangilanish** — avvalgidek.
+- Emojilar hamma joyda Twemoji rasmlari bilan chiqadi — Windows va macOS'da bir xil ko'rinadi.
+
+### v1.3 ni ishga tushirgandan keyin (admin)
+
+1. Firebase Console → Firestore → Rules → yangi `firestore.rules` ni joylab **Publish**.
+2. Ilovada Admin panel → **Arena** → "Boshlang'ich masalalarni yuklash".
+3. Musobaqa kerak bo'lsa: Admin panel → **Musobaqa** → "Yangi musobaqa".
 
 ## Logo va ikonkalarni o'zgartirish
 

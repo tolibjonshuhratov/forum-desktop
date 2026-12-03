@@ -63,11 +63,13 @@ service cloud.firestore {
       allow update: if isAdmin()
         // muallif: matn, rasm, havola, teglarni tahrirlaydi
         || (signedIn() && notBanned() && resource.data.author == me()
-            && changed().hasOnly(['text', 'images', 'link', 'tags', 'editedAt'])
+            && changed().hasOnly(['text', 'images', 'link', 'tags', 'topic', 'editedAt'])
             && request.resource.data.text.size() <= 1000
             && request.resource.data.get('images', []).size() <= 4)
         // like soni: faqat o'z like hujjati bilan birga ±1
         || (signedIn() && changed().hasOnly(['likesCount']) && likeDelta(p))
+        // so'rovnoma: bitta odam — bitta ovoz
+        || (signedIn() && changed().hasOnly(['pollCounts']) && pollVote(p))
         // javoblar soni ±1
         || (signedIn() && changed().hasOnly(['repliesCount'])
             && math.abs(request.resource.data.repliesCount - resource.data.get('repliesCount', 0)) == 1);
@@ -76,6 +78,10 @@ service cloud.firestore {
       match /likes/{u} {
         allow read: if signedIn();
         allow create, delete: if signedIn() && me() == u;
+      }
+      match /votes/{u} {
+        allow read: if signedIn();
+        allow create: if signedIn() && me() == u && request.resource.data.opt is int;
       }
       match /replies/{r} {
         allow read: if signedIn();
@@ -86,6 +92,14 @@ service cloud.firestore {
         allow delete: if isAdmin() || (signedIn() && (resource.data.author == me()
           || get(/databases/$(database)/documents/posts/$(p)).data.author == me()));
       }
+    }
+    function pollVote(p) {
+      let path = /databases/$(database)/documents/posts/$(p)/votes/$(me());
+      let d = request.resource.data.pollCounts.diff(resource.data.pollCounts).affectedKeys();
+      let k = string(getAfter(path).data.opt);
+      return !exists(path) && existsAfter(path) && k in resource.data.pollCounts
+        && d == [k].toSet()
+        && request.resource.data.pollCounts[k] == resource.data.pollCounts[k] + 1;
     }
     function likeDelta(p) {
       let d = request.resource.data.likesCount - resource.data.get('likesCount', 0);
@@ -114,6 +128,9 @@ service cloud.firestore {
     match /perks/{u} {
       allow read: if signedIn();
       allow create: if isAdmin()
+        // Arena: birinchi VC mukofoti (perks hujjati hali yo'q bo'lsa)
+        || (signedIn() && me() == u && request.resource.data.keys().hasOnly(['vc', 'lastSolve'])
+            && arenaRewardOk(0, request.resource.data.vc, request.resource.data.lastSolve))
         || (signedIn() && me() == u
             && request.resource.data.keys().hasOnly(['emoji', 'bg', 'nameFx', 'ring'])
             && request.resource.data.get('emoji', '') == ''
@@ -122,14 +139,23 @@ service cloud.firestore {
             && isFreeBg(request.resource.data.get('bg', '')));
       allow update: if isAdmin()
         || (signedIn() && me() == u && (
-             ( changed().hasOnly(['emoji', 'bg', 'nameFx', 'ring'])
-               && (resource.data.get('premiumUntil', 0) > nowMs() || freeChange()) )
+             ( changed().hasOnly(['emoji', 'bg', 'nameFx', 'ring', 'tint'])
+               && (resource.data.get('premiumUntil', 0) > nowMs() || (freeChange() && !changed().hasAny(['tint']))) )
+             // Arena: to'g'ri javob uchun VC (faqat masaladagi mukofot miqdorida, bir marta)
+             || ( changed().hasOnly(['vc', 'lastSolve'])
+               && request.resource.data.lastSolve != resource.data.get('lastSolve', '')
+               && arenaRewardOk(resource.data.get('vc', 0), request.resource.data.vc, request.resource.data.lastSolve) )
              || ( changed().hasOnly(['vc', 'premiumUntil']) && validPurchase() )
            ));
       allow delete: if isAdmin();
     }
     // klassik (bepul) fonlar: bo'sh yoki "c-" bilan boshlanadi
     function isFreeBg(v) { return v == '' || v.matches('c-[a-z0-9-]+'); }
+    function arenaRewardOk(oldVc, newVc, pid) {
+      let solve = /databases/$(database)/documents/arenaSolves/$(me() + '_' + pid);
+      return pid is string && !exists(solve) && existsAfter(solve)
+        && newVc == oldVc + get(/databases/$(database)/documents/arenaProblems/$(pid)).data.get('reward', 0);
+    }
     function freeChange() {
       let k = changed();
       let n = request.resource.data;
@@ -182,19 +208,141 @@ service cloud.firestore {
       }
     }
 
-    // ---------- Guruhlar (LinkTalk) ----------
+    // ---------- Guruhlar ----------
     match /groups/{g} {
-      allow read: if signedIn() && (me() in resource.data.members || isAdmin());
-      allow create: if signedIn() && me() in request.resource.data.members;
-      allow update: if signedIn() && me() in resource.data.members;
-      allow delete: if isAdmin();
+      function grp() { return resource.data; }
+      function gAdmin() { return me() == grp().get('owner', '') || me() in grp().get('admins', []); }
+      allow read: if signedIn() && (me() in grp().members || isAdmin());
+      allow create: if signedIn() && me() in request.resource.data.members && request.resource.data.get('owner', me()) == me();
+      allow update: if isAdmin() || (signedIn() && me() in grp().members && (
+        // oddiy a'zo: oxirgi xabar, o'qilmaganlar, yozmoqda, o'zi chiqib ketishi
+        changed().hasOnly(['lastMessage', 'lastTs', 'lastFrom', 'unread', 'typing'])
+        || (changed().hasOnly(['members', 'admins']) && request.resource.data.members.toSet() == grp().members.toSet().difference([me()].toSet()))
+        // adminlar: a'zolar, ma'lumot, mahkamlangan xabar
+        || (gAdmin() && !changed().hasAny(['owner', 'id', 'createdAt']))
+        // egasi: hammasi (egalikni topshirish ham)
+        || me() == grp().get('owner', '')
+      ));
+      allow delete: if isAdmin() || (signedIn() && me() == resource.data.get('owner', ''));
 
       match /messages/{m} {
-        allow read: if signedIn() && (me() in get(/databases/$(database)/documents/groups/$(g)).data.members || isAdmin());
-        allow create: if signedIn() && request.resource.data.from == me()
-                      && me() in get(/databases/$(database)/documents/groups/$(g)).data.members;
-        allow delete: if signedIn() && (resource.data.from == me() || isAdmin());
+        function g2() { return get(/databases/$(database)/documents/groups/$(g)).data; }
+        allow read: if signedIn() && (me() in g2().members || isAdmin());
+        allow create: if signedIn() && request.resource.data.from == me() && me() in g2().members;
+        allow update: if signedIn() && me() in g2().members && (
+          (resource.data.from == me() && changed().hasOnly(['content', 'editedAt']) && resource.data.type == 'text')
+          || changed().hasOnly(['reactions']));
+        allow delete: if isAdmin() || (signedIn() && (resource.data.from == me()
+          || me() == g2().get('owner', '') || me() in g2().get('admins', [])));
       }
+    }
+
+    // ---------- Qo'ng'iroqlar (Forum) ----------
+    match /calls/{c} {
+      allow read: if signedIn() && (me() == resource.data.from || me() == resource.data.to);
+      allow create: if signedIn() && request.resource.data.from == me() && request.resource.data.to is string
+        && request.resource.data.status == 'ringing';
+      allow update: if signedIn() && (me() == resource.data.from || me() == resource.data.to)
+        && !changed().hasAny(['from', 'to', 'createdAt']);
+      match /cand/{x} {
+        function call() { return get(/databases/$(database)/documents/calls/$(c)).data; }
+        allow read: if signedIn() && (me() == call().from || me() == call().to);
+        allow create: if signedIn() && request.resource.data.by == me() && (me() == call().from || me() == call().to);
+      }
+    }
+
+    // ---------- ARENA ----------
+    match /arenaProblems/{pid} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /arenaKeys/{pid} {
+      allow read, write: if isAdmin();          // javoblar faqat adminga ko'rinadi
+    }
+    match /arenaTries/{tid} {
+      // {uid, key, n} — hujjat ID si har doim  username + '_' + key
+      allow read: if signedIn() && (resource == null || resource.data.uid == me());
+      allow create: if signedIn() && request.resource.data.uid == me() && tid == me() + '_' + request.resource.data.key
+        && request.resource.data.n == 1 && request.resource.data.keys().hasOnly(['uid', 'key', 'n']);
+      allow update: if signedIn() && resource.data.uid == me() && changed().hasOnly(['n'])
+        && request.resource.data.n == resource.data.n + 1;
+    }
+    match /arenaSolves/{sid} {
+      allow read: if signedIn();
+      // javob to'g'riligini shu yerda kalit bilan solishtiramiz
+      allow create: if signedIn() && request.resource.data.uid == me()
+        && sid == me() + '_' + request.resource.data.pid
+        && request.resource.data.answer == get(/databases/$(database)/documents/arenaKeys/$(request.resource.data.pid)).data.answer
+        && get(/databases/$(database)/documents/arenaProblems/$(request.resource.data.pid)).data.get('contest', null) == null
+        && exists(/databases/$(database)/documents/arenaTries/$(sid))
+        && getAfter(/databases/$(database)/documents/arenaTries/$(sid)).data.n <= maxTries(request.resource.data.pid);
+      allow delete: if isAdmin();
+    }
+    function maxTries(pid) {
+      let k = get(/databases/$(database)/documents/arenaProblems/$(pid)).data.get('kind', 'quiz');
+      return k == 'quiz' ? 2 : (k == 'output' ? 3 : 15);
+    }
+    match /arenaStats/{u} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin() || (signedIn() && me() == u && statsOk(u));
+    }
+    function statsOk(u) {
+      let n = request.resource.data;
+      let old = resource == null ? {} : resource.data;
+      let pid = n.lastSolve;
+      let prob = get(/databases/$(database)/documents/arenaProblems/$(pid)).data;
+      let solve = /databases/$(database)/documents/arenaSolves/$(u + '_' + pid);
+      return n.keys().hasOnly(['pts', 'solved', 'vcEarned', 'lastSolve', 'name'])
+        && !exists(solve) && existsAfter(solve)
+        && n.pts == old.get('pts', 0) + prob.get('points', 0)
+        && n.solved == old.get('solved', 0) + 1
+        && n.vcEarned == old.get('vcEarned', 0) + prob.get('reward', 0);
+    }
+
+    // ---------- MUSOBAQALAR ----------
+    match /contests/{cid} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+      match /entries/{u} {
+        allow read: if signedIn();
+        allow create: if signedIn() && me() == u && request.resource.data.score == 0 && request.resource.data.solved.size() == 0;
+        allow update: if isAdmin() || (signedIn() && me() == u && entryOk(cid, u));
+      }
+    }
+    function entryOk(cid, u) {
+      let n = request.resource.data;
+      let pid = n.lastSolve;
+      let solve = /databases/$(database)/documents/contestSolves/$(cid + '_' + u + '_' + pid);
+      return changed().hasOnly(['score', 'solved', 'lastSolve', 'lastAt'])
+        && !exists(solve) && existsAfter(solve)
+        && n.score == resource.data.get('score', 0) + get(/databases/$(database)/documents/arenaProblems/$(pid)).data.get('points', 0);
+    }
+    match /contestSolves/{sid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == me()
+        && sid == request.resource.data.cid + '_' + me() + '_' + request.resource.data.pid
+        && request.resource.data.pid in get(/databases/$(database)/documents/contests/$(request.resource.data.cid)).data.problems
+        && nowMs() >= get(/databases/$(database)/documents/contests/$(request.resource.data.cid)).data.startAt
+        && nowMs() <= get(/databases/$(database)/documents/contests/$(request.resource.data.cid)).data.endAt
+        && request.resource.data.answer == get(/databases/$(database)/documents/arenaKeys/$(request.resource.data.pid)).data.answer
+        && get(/databases/$(database)/documents/arenaTries/$(me() + '_c_' + request.resource.data.cid + '_' + request.resource.data.pid)).data.n <= maxTries(request.resource.data.pid);
+    }
+
+    // ---------- YORDAM MARKAZI ----------
+    match /support/{t} {
+      // saytdan mehmonlar ham yozishi mumkin (ID ni bilgan kishi holatni ko'ra oladi)
+      allow get: if true;
+      allow list: if isAdmin() || (signedIn() && resource.data.get('username', '') == me());
+      allow create: if request.resource.data.message is string
+        && request.resource.data.message.size() >= 10 && request.resource.data.message.size() <= 2000
+        && request.resource.data.status == 'new' && request.resource.data.get('reply', '') == ''
+        && (request.resource.data.get('username', null) == null || (signedIn() && request.resource.data.username == me()))
+        && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 100
+        && request.resource.data.get('contact', '') is string && request.resource.data.get('contact', '').size() <= 100
+        && request.resource.data.get('category', '') is string && request.resource.data.get('category', '').size() <= 20
+        && request.resource.data.get('via', '') in ['app', 'site', '']
+        && request.resource.data.keys().hasOnly(['username', 'name', 'contact', 'category', 'message', 'status', 'reply', 'createdAt', 'updatedAt', 'via']);
+      allow update, delete: if isAdmin();
     }
 
     // ---------- Qo'ng'iroq signallari (LinkTalk) ----------

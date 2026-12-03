@@ -8,7 +8,7 @@
    ===================================================================== */
 const {
   app, BrowserWindow, Menu, Tray, Notification, ipcMain, nativeImage,
-  shell, net, session, nativeTheme, powerMonitor
+  shell, net, session, nativeTheme, powerMonitor, desktopCapturer, systemPreferences
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -390,6 +390,23 @@ function registerIpc() {
   });
 
   ipcMain.on('open-external', (_e, url) => openExternalSafe(url));
+  ipcMain.on('win:show', () => showWindow());
+  // macOS: kamera/mikrofon uchun tizim ruxsati
+  ipcMain.handle('media:ask', async (_e, kind) => {
+    if (!IS_MAC || !['camera', 'microphone'].includes(kind)) return true;
+    try {
+      const st = systemPreferences.getMediaAccessStatus(kind);
+      if (st === 'granted') return true;
+      return await systemPreferences.askForMediaAccess(kind);
+    } catch (e) { return false; }
+  });
+  // ekran ulashish uchun ekran/oynalar ro'yxati
+  ipcMain.handle('screen:sources', async () => {
+    try {
+      const list = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 360, height: 220 }, fetchWindowIcons: false });
+      return list.filter(s => !/^Forum$/.test(s.name) || s.id.startsWith('screen')).slice(0, 24).map(s => ({ id: s.id, name: s.name || 'Ekran', thumb: s.thumbnail.toDataURL() }));
+    } catch (e) { return []; }
+  });
   ipcMain.handle('link-preview', (_e, url) => linkPreview(url));
   ipcMain.handle('update:check', () => checkForUpdate(true));
   ipcMain.handle('update:install', () => updater.installShell());
@@ -405,7 +422,7 @@ app.whenReady().then(() => {
 
   // ruxsatlar: mikrofon (ovozli xabar), bildirishnoma, clipboard
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => {
-    cb(['media', 'notifications', 'clipboard-read', 'clipboard-sanitized-write', 'fullscreen'].includes(permission));
+    cb(['media', 'display-capture', 'notifications', 'clipboard-read', 'clipboard-sanitized-write', 'fullscreen'].includes(permission));
   });
 
   const startHidden = process.argv.includes('--hidden') || app.getLoginItemSettings().wasOpenedAsHidden;

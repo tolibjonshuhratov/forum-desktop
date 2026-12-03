@@ -38,9 +38,10 @@ async function renderSettings(view) {
     <div class="set-group"><h4>Akkaunt</h4>
       <div class="set-row click" data-act="edit-profile"><div class="s-ico">${ico('user')}</div><div class="s-txt"><b>Profilni tahrirlash</b><span>@${esc(S.me.username)} · ${esc(S.me.id || '')}</span></div>${ico('chevR')}</div>
       <div class="set-row click" data-act="change-pass"><div class="s-ico">${ico('lock')}</div><div class="s-txt"><b>Parolni o'zgartirish</b><span>Joriy parolingiz kerak bo'ladi</span></div>${ico('chevR')}</div>
+      <div class="set-row click" data-act="support"><div class="s-ico">${ico('help')}</div><div class="s-txt"><b>Yordam markazi</b><span>Muammo, blok, taklif — administratorga murojaat</span></div>${ico('chevR')}</div>
       <div class="set-row click" data-act="logout"><div class="s-ico" style="color:var(--danger)">${ico('logout')}</div><div class="s-txt"><b style="color:var(--danger)">Chiqish</b><span>Akkauntdan chiqish</span></div></div>
     </div>
-    <p class="dim" style="text-align:center;font-size:.82em;margin-top:20px">Forum ${esc(info.version)} · LinkTalk akkauntlari bilan mos · ❤️ bilan O'zbekistonda</p>
+    <p class="dim" style="text-align:center;font-size:.82em;margin-top:20px">Forum ${esc(info.version)} · O'zbekistonda yaratilgan</p>
   </div>`;
   if (DESKTOP) renderUpdateUi(S.update, true);
 }
@@ -54,7 +55,7 @@ act('desk-sw', async (el) => {
 });
 act('test-notif', () => {
   toast('3 soniyadan keyin…', 'Oynani boshqa joyga o\'tkazib ko\'ring', '');
-  setTimeout(() => { const f = S.focused; S.focused = false; notify({ title: 'Forum', body: 'Bildirishnomalar ishlayapti! 🎉', kind: 'msg', route: { type: 'activity' } }); S.focused = f; }, 3000);
+  setTimeout(() => { const f = S.focused; S.focused = false; notify({ title: 'Forum', body: 'Bildirishnomalar ishlayapti!', kind: 'msg', route: { type: 'activity' } }); S.focused = f; }, 3000);
 });
 act('check-update', async () => {
   const t = $('#updTxt'); if (t) t.textContent = 'Tekshirilmoqda…';

@@ -28,11 +28,13 @@ function postHtml(p, opts) {
     <div class="post-left">${avatar(u, '', { follow: true })}${opts.line ? '<div class="post-line"></div>' : ''}</div>
     <div class="post-body" style="min-width:0">
       ${opts.big ? `<div class="big-head">${avatar(u, 'lg', { follow: true })}<div style="min-width:0;flex:1"><div class="post-head"><a href="#" data-act="user" data-u="${esc(u.username)}">${nameHtml(u)}</a><button class="icon-btn more" data-act="post-menu" data-id="${esc(p.id)}">${ico('dots')}</button></div><div class="post-field">@${esc(u.username)}${fl ? ' · ' + esc(fl) : ''}</div></div></div>`
-      : `<div class="post-head"><a href="#" data-act="user" data-u="${esc(u.username)}" style="min-width:0;display:flex">${nameHtml(u)}</a><span class="time" title="${esc(new Date(p.createdAt).toLocaleString())}">${timeAgo(p.createdAt)}</span>${p.editedAt ? '<span class="edited">· tahrirlangan</span>' : ''}<button class="icon-btn more" data-act="post-menu" data-id="${esc(p.id)}">${ico('dots')}</button></div>
+      : `<div class="post-head"><a href="#" data-act="user" data-u="${esc(u.username)}" style="min-width:0;display:flex">${nameHtml(u)}</a>${p.topic && IT_FIELD_MAP[p.topic] ? `<a href="#" class="post-topic" data-act="topic" data-t="${esc(p.topic)}">${ico('chevR')}${esc(IT_FIELD_MAP[p.topic].n)}</a>` : ''}<span class="time" title="${esc(new Date(p.createdAt).toLocaleString())}">${timeAgo(p.createdAt)}</span>${p.editedAt ? '<span class="edited">· tahrirlangan</span>' : ''}<button class="icon-btn more" data-act="post-menu" data-id="${esc(p.id)}">${ico('dots')}</button></div>
          ${fl ? `<div class="post-field">${esc(fl)}</div>` : ''}`}
       ${text ? `<div class="post-text">${rich(text)}${long ? `… <span class="more-txt">ko'proq</span>` : ''}</div>` : ''}
       ${imgs.length ? `<div class="post-imgs ${imgs.length === 1 ? 'one' : ''}">${imgs.map((im, i) => `<img src="${esc(safeUrl(im.url))}" loading="lazy" alt="" data-act="post-img" data-id="${esc(p.id)}" data-i="${i}" draggable="false">`).join('')}</div>` : ''}
       ${link ? linkCardHtml(link, !imgs.length && !!link.image) : ''}
+      ${p.poll && p.poll.options ? pollHtml(p) : ''}
+      ${p.quote ? (POSTS[p.quote] ? quoteCardHtml(POSTS[p.quote]) : (loadQuoted(p.quote, p.id), '<div class="quote-card skel-row" style="height:64px"></div>')) : ''}
       ${opts.big ? `<div class="post-date">${fmtTime(p.createdAt)} · ${fmtDate(p.createdAt, true)}${p.editedAt ? ' · tahrirlangan' : ''}</div>` : ''}
       <div class="post-actions">
         <button class="pa ${liked ? 'liked' : ''}" data-act="like" data-id="${esc(p.id)}" title="Yoqdi">${ico(liked ? 'heartFill' : 'heart')}<span>${p.likesCount ? fmtNum(p.likesCount) : ''}</span></button>
@@ -65,6 +67,59 @@ function refreshPostEls(id) {
     el.replaceWith(fresh);
   });
 }
+
+/* ---------------- so'rovnoma, iqtibos, mavzu ---------------- */
+const MY_VOTE = {};
+function pollHtml(p) {
+  const counts = p.pollCounts || {};
+  const total = p.poll.options.reduce((s, _, i) => s + (counts[i] || 0), 0);
+  const mine = MY_VOTE[p.id];
+  const voted = mine !== undefined && mine !== null;
+  return `<div class="poll ${voted ? 'voted' : ''}">${p.poll.options.map((o, i) => {
+    const n = counts[i] || 0, pct = total ? Math.round(n / total * 100) : 0;
+    return `<button class="poll-opt ${mine === i ? 'mine' : ''}" ${voted ? '' : `data-act="vote" data-id="${esc(p.id)}" data-i="${i}"`}>
+      <span class="poll-bar" style="width:${voted ? pct : 0}%"></span><span class="poll-t">${esc(o)}</span>${voted ? `<b>${pct}%</b>` : ''}${mine === i ? ico('check') : ''}</button>`;
+  }).join('')}<div class="poll-meta">${fmtNum(total)} ovoz${voted ? '' : " · ovoz berish uchun tanlang"}</div></div>`;
+}
+async function hydrateVotes(ids) {
+  const need = ids.filter(id => POSTS[id] && POSTS[id].poll && MY_VOTE[id] === undefined);
+  await Promise.all(need.map(async id => {
+    try { const s = await db.collection('posts').doc(id).collection('votes').doc(S.me.username).get(); MY_VOTE[id] = s.exists ? s.data().opt : null; }
+    catch (e) { MY_VOTE[id] = null; }
+  }));
+  need.filter(id => MY_VOTE[id] !== null).forEach(refreshPostEls);
+}
+act('vote', async (el) => {
+  const id = el.dataset.id, i = +el.dataset.i; const p = POSTS[id]; if (!p || MY_VOTE[id] != null) return;
+  MY_VOTE[id] = i; p.pollCounts = { ...(p.pollCounts || {}), [i]: ((p.pollCounts || {})[i] || 0) + 1 }; refreshPostEls(id);
+  try {
+    const ref = db.collection('posts').doc(id);
+    const b = db.batch();
+    b.set(ref.collection('votes').doc(S.me.username), { opt: i, ts: now() });
+    b.update(ref, { ['pollCounts.' + i]: FV.increment(1) });
+    await b.commit();
+  } catch (e) { MY_VOTE[id] = null; p.pollCounts[i] = Math.max(0, p.pollCounts[i] - 1); refreshPostEls(id); toast('Ovoz berilmadi', '', 'err'); }
+});
+function quoteCardHtml(q, noAct) {
+  const u = S.users[q.author] || { username: q.author, name: q.author };
+  const img = (q.images || []).find(i => safeUrl(i.url));
+  return `<div class="quote-card" ${noAct ? '' : `data-act="open-post-id" data-id="${esc(q.id)}"`}>
+    <div class="qc-head">${avatar(u, 'xs', { noLink: true })}<b>${esc(u.name)}</b><span class="dim">@${esc(u.username)} · ${timeAgo(q.createdAt)}</span></div>
+    ${q.text ? `<div class="qc-text">${esc(q.text.slice(0, 280))}${q.text.length > 280 ? '…' : ''}</div>` : ''}
+    ${img ? `<img src="${esc(safeUrl(img.url))}" alt="" loading="lazy">` : ''}</div>`;
+}
+const QUOTE_LOADING = new Set();
+async function loadQuoted(qid, parentId) {
+  if (QUOTE_LOADING.has(qid)) return; QUOTE_LOADING.add(qid);
+  try {
+    const s = await db.collection('posts').doc(qid).get();
+    POSTS[qid] = s.exists ? { id: qid, ...s.data() } : { id: qid, author: '', text: "Post o'chirilgan", createdAt: 0 };
+    if (s.exists) await getUsers([POSTS[qid].author]);
+  } catch (e) {}
+  setTimeout(() => refreshPostEls(parentId), 0);
+}
+act('topic', (el) => go('search', { topic: el.dataset.t }));
+act('quote-post', (el) => openComposer({ quote: el.dataset.id }));
 
 /* ---------------- like va saqlanganlar holati ---------------- */
 async function hydrateLikes(ids) {
@@ -164,7 +219,7 @@ async function loadFeed(reset) {
     await getUsers(posts.map(p => p.author));
     if (reset) FEED.list = posts; else FEED.list.push(...posts.filter(p => !FEED.list.find(x => x.id === p.id)));
     renderFeedList();
-    hydrateLikes(posts.map(p => p.id));
+    hydrateLikes(posts.map(p => p.id)); hydrateVotes(posts.map(p => p.id));
   } catch (e) {
     console.error(e);
     list.innerHTML = emptyHtml('wifiOff', "Lenta yuklanmadi", "Internetni tekshiring yoki qayta urinib ko'ring.", `<button class="btn btn-soft" style="margin-top:14px" data-act="feed-refresh">Qayta urinish</button>`);
@@ -265,8 +320,9 @@ act('save-post', async (el) => {
 act('share-post', (el) => {
   const id = el.dataset.id; const p = POSTS[id];
   showMenu(el, [
-    { icon: 'link', label: 'Havolani nusxalash', fn: () => copyText(`forum://post/${id}`, 'Havola nusxalandi') },
+    { icon: 'repost', label: 'Iqtibos bilan ulashish', fn: () => openComposer({ quote: id }) },
     { icon: 'chat', label: 'Xabarda yuborish', fn: () => sharePostToChat(id) },
+    { icon: 'link', label: 'Havolani nusxalash', fn: () => copyText(`forum://post/${id}`, 'Havola nusxalandi') },
     { icon: 'copy', label: 'Matnni nusxalash', fn: () => copyText(p ? p.text || '' : '', 'Matn nusxalandi') }
   ]);
 });
@@ -315,7 +371,10 @@ function openComposer(opts) {
     images: edit ? (edit.images || []).map(i => ({ ...i, existing: true })) : [],  // {file, preview} yoki {url,path,existing}
     link: edit ? edit.link || null : null,
     linkDismissed: null,
-    busy: false
+    busy: false,
+    poll: edit && edit.poll ? null : null,
+    topic: edit ? edit.topic || '' : (opts.topic || ''),
+    quote: edit ? edit.quote || null : (opts.quote || null)
   };
   const author = edit ? (S.users[edit.author] || S.me) : S.me;
   const m = openModal(`${modalHead(edit ? 'Postni tahrirlash' : 'Yangi post')}
@@ -323,14 +382,18 @@ function openComposer(opts) {
       <div class="cmp">
         ${avatar(author, '', { noLink: true })}
         <div style="min-width:0">
-          <div style="font-weight:700;margin-bottom:2px">${nameHtml(author, { noBadgeLink: true })}</div>
+          <div class="cmp-who"><b>${nameHtml(author, { noBadgeLink: true })}</b><button class="cmp-topic" id="cmpTopic">${ico('chevR')}<span></span></button></div>
           <textarea id="cmpText" maxlength="${FORUM_CONFIG.postMaxLen}" placeholder="Nima yangiliklar? #teg va @username ishlating…">${edit ? esc(edit.text || '') : ''}</textarea>
           <div class="cmp-imgs" id="cmpImgs"></div>
           <div class="cmp-link" id="cmpLink"></div>
+          <div class="cmp-poll" id="cmpPollBox"></div>
+          <div id="cmpQuote"></div>
           <div class="cmp-tools">
             <button class="icon-btn" id="cmpImgBtn" title="Rasm qo'shish (4 tagacha)">${ico('image')}</button>
             <button class="icon-btn" id="cmpEmoji" title="Emoji">${ico('smile')}</button>
             <button class="icon-btn" id="cmpHash" title="Teg">${ico('hash')}</button>
+            <button class="icon-btn" id="cmpCode" title="Kod bloki">${ico('code')}</button>
+            <button class="icon-btn" id="cmpPoll" title="So'rovnoma">${ico('menu')}</button>
             <span class="cmp-count" id="cmpCount"></span>
           </div>
         </div>
@@ -357,7 +420,8 @@ function openComposer(opts) {
     const left = FORUM_CONFIG.postMaxLen - len;
     c.textContent = len > FORUM_CONFIG.postMaxLen * 0.7 ? left : '';
     c.className = 'cmp-count' + (left < 0 ? ' bad' : left < 100 ? ' warn' : '');
-    m.querySelector('#cmpPost').disabled = st.busy || (!ta.value.trim() && !st.images.length) || left < 0;
+    const pollBad = st.poll && st.poll.filter(o => o.trim()).length < 2;
+    m.querySelector('#cmpPost').disabled = st.busy || (!ta.value.trim() && !st.images.length) || left < 0 || pollBad;
   };
   const fetchPreview = debounce(async () => {
     const url = firstUrl(ta.value);
@@ -391,6 +455,15 @@ function openComposer(opts) {
   m.querySelector('#cmpImgBtn').addEventListener('click', async () => addFiles(await pickFiles('image/*', true)));
   m.querySelector('#cmpEmoji').addEventListener('click', (e) => { e.stopPropagation(); emojiPicker(e.currentTarget, (em) => insertAtCursor(ta, em)); });
   m.querySelector('#cmpHash').addEventListener('click', () => insertAtCursor(ta, (ta.value && !/\s$/.test(ta.value) ? ' ' : '') + '#'));
+  m.querySelector('#cmpCode').addEventListener('click', (e) => {
+    e.stopPropagation();
+    showMenu(e.currentTarget, ['js', 'py', 'ts', 'java', 'cpp', 'go', 'html', 'css', 'sql', 'sh'].map(l => ({ icon: 'code', label: CODE_LANGS[l], fn: () => {
+      const pre = ta.value && !ta.value.endsWith('\n') ? '\n' : '';
+      insertAtCursor(ta, `${pre}\`\`\`${l}\n\n\`\`\`\n`);
+      ta.selectionStart = ta.selectionEnd = ta.value.lastIndexOf('\n```') ; ta.focus();
+    } })));
+  });
+  m.querySelector('#cmpPoll').addEventListener('click', () => { st.poll = st.poll ? null : ['', '']; drawPoll(); validate(); });
   m.querySelector('#cmpPost').addEventListener('click', async () => {
     if (st.busy) return;
     st.busy = true; validate();
@@ -407,6 +480,28 @@ function openComposer(opts) {
   });
   drawImgs(); autoGrow(ta);
   if (opts.text) { ta.value = opts.text; validate(); }
+  // mavzu (topic)
+  const drawTopic = () => { const f = IT_FIELD_MAP[st.topic]; m.querySelector('#cmpTopic span').textContent = f ? `${f.e} ${f.n}` : 'Mavzu tanlash'; m.querySelector('#cmpTopic').classList.toggle('set', !!f); };
+  m.querySelector('#cmpTopic').addEventListener('click', (e) => {
+    e.stopPropagation();
+    showMenu(e.currentTarget, [{ icon: 'close', label: 'Mavzusiz', fn: () => { st.topic = ''; drawTopic(); } }, '-', ...IT_FIELDS.map(f => ({ icon: 'hash', label: `${f.e} ${f.n}`, fn: () => { st.topic = f.id; drawTopic(); } }))]);
+  });
+  drawTopic();
+  // so'rovnoma
+  function drawPoll() {
+    const box = m.querySelector('#cmpPollBox');
+    if (!st.poll) { box.innerHTML = ''; return; }
+    box.innerHTML = st.poll.map((o, i) => `<div class="poll-in"><input maxlength="60" data-i="${i}" placeholder="Variant ${i + 1}" value="${esc(o)}">${st.poll.length > 2 ? `<button class="icon-btn" data-rm="${i}">${ico('close')}</button>` : ''}</div>`).join('')
+      + `<div class="row gap" style="margin-top:6px">${st.poll.length < 4 ? `<button class="btn btn-soft btn-sm" data-add="1">${ico('plus')}Variant</button>` : ''}<button class="btn btn-ghost btn-sm" data-off="1">So'rovnomani olib tashlash</button></div>`;
+  }
+  m.querySelector('#cmpPollBox').addEventListener('input', (e) => { const i = e.target.dataset.i; if (i != null) { st.poll[+i] = e.target.value; validate(); } });
+  m.querySelector('#cmpPollBox').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.add) st.poll.push(''); else if (b.dataset.off) st.poll = null; else if (b.dataset.rm != null) st.poll.splice(+b.dataset.rm, 1);
+    drawPoll(); validate();
+  });
+  // iqtibos
+  if (st.quote && POSTS[st.quote]) m.querySelector('#cmpQuote').innerHTML = quoteCardHtml(POSTS[st.quote], true);
   setTimeout(() => { ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length; }, 60);
   if (edit && edit.link) drawLink();
 }
@@ -425,7 +520,10 @@ async function createPost(text, st) {
   const data = {
     author: S.me.username, text: text.slice(0, FORUM_CONFIG.postMaxLen), images,
     link: !images.length && st.link ? cleanLink(st.link) : null,
-    tags: extractTags(text), mentions: extractMentions(text).filter(u => u !== S.me.username),
+    topic: st.topic || '', quote: st.quote || null,
+    poll: st.poll ? { options: st.poll.map(o => o.trim()).filter(Boolean).slice(0, 4) } : null,
+    pollCounts: st.poll ? Object.fromEntries(st.poll.map(o => o.trim()).filter(Boolean).slice(0, 4).map((_, i) => [String(i), 0])) : null,
+    tags: extractTags(text), mentions: (await getUsers(extractMentions(text).filter(u => u !== S.me.username))).map(u => u.username),
     createdAt: now(), editedAt: null, likesCount: 0, repliesCount: 0
   };
   const ref = await db.collection('posts').add(data);
@@ -439,7 +537,7 @@ async function createPost(text, st) {
 async function savePostEdit(p, text, st) {
   const images = await uploadPostImages(st);
   const removed = (p.images || []).filter(o => !images.find(n => n.url === o.url));
-  const upd = { text: text.slice(0, FORUM_CONFIG.postMaxLen), images, link: !images.length && st.link ? cleanLink(st.link) : null, tags: extractTags(text), editedAt: now() };
+  const upd = { text: text.slice(0, FORUM_CONFIG.postMaxLen), images, link: !images.length && st.link ? cleanLink(st.link) : null, tags: extractTags(text), topic: st.topic || '', editedAt: now() };
   await db.collection('posts').doc(p.id).update(upd);
   removed.forEach(im => deleteBlob(im.path));
   Object.assign(POSTS[p.id] || {}, upd);
@@ -467,7 +565,7 @@ registerView('post', {
       if (!s.exists) { $('#postBox').innerHTML = emptyHtml('info', 'Post topilmadi', "U o'chirilgan bo'lishi mumkin."); $('#replyBox').innerHTML = ''; return; }
       const p = { id: s.id, ...s.data() }; POSTS[id] = p;
       await getUsers([p.author]);
-      await hydrateLikes([id]);
+      await hydrateLikes([id]); await hydrateVotes([id]);
       $('#postBox').innerHTML = postHtml(p, { big: true });
       if (firstRender) {
         firstRender = false;
@@ -486,7 +584,7 @@ registerView('post', {
             await b.commit();
             playSound('sent');
             if (p.author !== S.me.username) sendNotif(p.author, { type: 'reply', postId: id, snip: t.slice(0, 80) });
-            extractMentions(t).filter(u => u !== S.me.username && u !== p.author).forEach(u => sendNotif(u, { type: 'mention', postId: id, snip: t.slice(0, 80) }));
+            getUsers(extractMentions(t).filter(u => u !== S.me.username && u !== p.author)).then(us => us.forEach(u => sendNotif(u.username, { type: 'mention', postId: id, snip: t.slice(0, 80) })));
           } catch (e) { ta.value = t; toast('Xatolik', 'Javob yuborilmadi', 'err'); }
         });
         if (focus) setTimeout(() => ta.focus(), 100);
@@ -542,12 +640,12 @@ async function loadSuggestions() {
 function renderAsidePremium() {
   const el = $('#asidePrem'); if (!el) return;
   const prem = iAmPremium();
-  const ba = bgAttr(prem ? (userBg(S.me.username) || 'aurora') : 'sp-stars-royal');
+  const ba = prem && userBg(S.me.username) ? userBgAttr(S.me.username) : bgAttr(prem ? 'aurora' : 'sp-stars-royal');
   el.className = 'aside-prem ' + ba.cls;
   el.setAttribute('style', ba.style);
   el.innerHTML = `${ba.fx}<div class="ap-emojis">${['crown', 'phoenix', 'islam_crescentStar_gold'].map(id => emojiSvg(id)).join('')}</div>
     <h4>${ico('crown')} ${prem ? 'Premium faol' : 'Forum Premium'}</h4>
-    <p>${prem ? `${fmtDate(myPerks().premiumUntil, true)} gacha · ko'rinishingizni sozlang` : "Noyob emoji, animatsion fonlar, ism effektlari va avatar halqalari"}</p>`;
+    <p>${prem ? (isAdmin() ? "Administrator · barcha imkoniyatlar cheksiz" : `${fmtDate(myPerks().premiumUntil, true)} gacha · ko'rinishingizni sozlang`) : "Noyob emoji, animatsion fonlar, ism effektlari va avatar halqalari"}</p>`;
 }
 
 /* ---------------- QIDIRUV ---------------- */
@@ -555,6 +653,7 @@ const SEARCH = { q: '', field: '', tag: null, all: null };
 registerView('search', {
   title: () => 'Qidiruv',
   async render(param, view) {
+    SEARCH.topic = param && param.topic || null;
     if (param && param.tag) { SEARCH.tag = param.tag; SEARCH.q = '#' + param.tag; }
     else if (param && param.q != null) { SEARCH.q = param.q; SEARCH.tag = null; }
     view.innerHTML = `<div class="col"><div class="vhead"><h1>Qidiruv</h1></div>
@@ -577,6 +676,7 @@ async function loadAllUsers(force) {
 }
 async function runSearch() {
   const box = $('#searchRes'); if (!box) return;
+  if (SEARCH.topic) return searchTopic(SEARCH.topic, box);
   if (SEARCH.tag) return searchTag(SEARCH.tag, box);
   box.innerHTML = '<div class="skel-row"></div><div class="skel-row"></div>';
   try {
@@ -614,9 +714,22 @@ async function searchTag(tag, box) {
     posts.forEach(p => { POSTS[p.id] = p; });
     await getUsers(posts.map(p => p.author));
     box.innerHTML = `<div class="sec-title">#${esc(tag)} · ${posts.length} ta post</div>` + (posts.length ? posts.map(p => postHtml(p)).join('') : emptyHtml('hash', 'Bu teg bilan post yo\'q', 'Birinchi bo\'lib yozing!', `<button class="btn btn-primary" style="margin-top:14px" data-act="compose-tag" data-tag="${esc(tag)}">#${esc(tag)} bilan yozish</button>`));
-    hydrateLikes(posts.map(p => p.id));
+    hydrateLikes(posts.map(p => p.id)); hydrateVotes(posts.map(p => p.id));
   } catch (e) { box.innerHTML = emptyHtml('wifiOff', 'Yuklanmadi', ''); }
 }
+async function searchTopic(t, box) {
+  const f = IT_FIELD_MAP[t];
+  box.innerHTML = '<div class="skel-row" style="height:120px"></div>';
+  try {
+    const qs = await db.collection('posts').where('topic', '==', t).limit(80).get();
+    const posts = qs.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.createdAt - a.createdAt);
+    posts.forEach(p => { POSTS[p.id] = p; });
+    await getUsers(posts.map(p => p.author));
+    box.innerHTML = `<div class="sec-title">${f ? esc(f.e + ' ' + f.n) : esc(t)} · ${posts.length} ta post <button class="btn btn-ghost btn-sm" style="margin-left:8px" data-act="nav" data-tab="search">Tozalash</button></div>` + (posts.length ? posts.map(p => postHtml(p)).join('') : emptyHtml('hash', "Bu mavzuda post yo'q", "Birinchi bo'lib yozing!", `<button class="btn btn-primary" style="margin-top:14px" data-act="compose-topic" data-t="${esc(t)}">Yozish</button>`));
+    hydrateLikes(posts.map(p => p.id)); hydrateVotes(posts.map(p => p.id));
+  } catch (e) { box.innerHTML = emptyHtml('wifiOff', 'Yuklanmadi', ''); }
+}
+act('compose-topic', (el) => openComposer({ topic: el.dataset.t }));
 act('compose-tag', (el) => openComposer({ text: ' #' + el.dataset.tag }));
 function userCardHtml(u) {
   const following = S.following.has(u.username);

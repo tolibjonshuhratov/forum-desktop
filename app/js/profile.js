@@ -2,6 +2,12 @@
    Forum — profil: ko'rinish, tahrirlash, obuna, obunachilar ro'yxati
    ===================================================================== */
 const PROF = { username: null, tab: 'posts', posts: [] };
+const WORK_STATUS = {
+  open: { n: 'Ishga ochiq', c: 'on-green', i: 'briefcase' },
+  freelance: { n: 'Frilans buyurtma oladi', c: 'on-blue', i: 'zap' },
+  hiring: { n: 'Xodim qidiryapti', c: 'prem', i: 'users' },
+  closed: { n: 'Hozir band', c: '', i: 'lock' }
+};
 
 registerView('profile', {
   title: (u) => (S.me && u === S.me.username) ? 'Profilim' : '@' + (u || ''),
@@ -42,7 +48,7 @@ function renderProfile(u) {
   const pct = me ? profileCompleteness(u) : 100;
   const web = safeUrl(u.website && !/^https?:/i.test(u.website) ? 'https://' + u.website : u.website);
   box.innerHTML = `
-    ${(() => { const ba = bgAttr(bg); return `<div class="prof-cover ${ba.cls}" style="${ba.style}">${ba.fx}</div>`; })()}
+    ${(() => { const ba = userBgAttr(u.username); return `<div class="prof-cover ${ba.cls}" style="${ba.style}">${ba.fx}</div>`; })()}
     <div class="prof-top">
       ${avatar(u, 'xl', { noLink: true })}
       <div class="prof-btns">
@@ -58,6 +64,7 @@ function renderProfile(u) {
       <div class="prof-chips">
         ${fl ? `<span class="chip">${fl.e} ${esc(fl.n)}</span>` : ''}
         ${u.level && LEVEL_MAP[u.level] ? `<span class="chip">${ico('briefcase')}${esc(LEVEL_MAP[u.level].n)}</span>` : ''}
+        ${u.workStatus && WORK_STATUS[u.workStatus] ? `<span class="chip work ${WORK_STATUS[u.workStatus].c}">${u.workStatus === 'open' ? '<i class="pulse-dot"></i>' : ico(WORK_STATUS[u.workStatus].i)}${esc(WORK_STATUS[u.workStatus].n)}</span>` : ''}
         ${prem ? `<span class="chip prem" data-act="psheet" data-kind="emoji" data-u="${esc(u.username)}" style="cursor:pointer">${ico('crown')}Premium</span>` : ''}
         ${p.banned ? `<span class="chip on-red">${ico('ban')}Cheklangan</span>` : ''}
       </div>
@@ -65,6 +72,7 @@ function renderProfile(u) {
       <div class="prof-meta">
         ${u.location ? `<span>${ico('pin')}${esc(u.location)}</span>` : ''}
         ${web ? `<a href="#" data-act="ext" data-url="${esc(web)}">${ico('link')}${esc(web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '').slice(0, 40))}</a>` : ''}
+        ${u.contact ? `<a href="#" data-act="ext" data-url="${esc('https://t.me/' + u.contact.replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, ''))}">${ico('send')}${esc(u.contact)}</a>` : ''}
         ${u.createdAt ? `<span>${ico('calendar')}${esc(fmtDate(u.createdAt, true))} dan beri</span>` : ''}
       </div>
       ${(u.skills || []).length ? `<div class="prof-skills">${u.skills.slice(0, 16).map(s => `<span class="skill">${esc(s)}</span>`).join('')}</div>` : ''}
@@ -130,7 +138,7 @@ async function loadProfileTab() {
       return;
     }
     box.innerHTML = posts.map(p => postHtml(p)).join('');
-    hydrateLikes(posts.map(p => p.id));
+    hydrateLikes(posts.map(p => p.id)); hydrateVotes(posts.map(p => p.id));
   } catch (e) { console.error(e); box.innerHTML = emptyHtml('wifiOff', 'Yuklanmadi', ''); }
 }
 
@@ -221,6 +229,8 @@ function openEditProfile() {
       <div class="edit-grid">
         <label class="fld"><span>IT soha</span><select id="edField" class="sel-native">${IT_FIELDS.map(f => `<option value="${f.id}" ${u.field === f.id ? 'selected' : ''}>${f.e} ${esc(f.n)}</option>`).join('')}</select></label>
         <label class="fld"><span>Daraja</span><select id="edLevel" class="sel-native">${LEVELS.map(l => `<option value="${l.id}" ${u.level === l.id ? 'selected' : ''}>${esc(l.n)}</option>`).join('')}</select></label>
+        <label class="fld"><span>Ish holati</span><select id="edWork" class="sel-native"><option value="">Ko'rsatilmasin</option>${Object.entries(WORK_STATUS).map(([k, w]) => `<option value="${k}" ${u.workStatus === k ? 'selected' : ''}>${esc(w.n)}</option>`).join('')}</select></label>
+        <label class="fld"><span>Telegram / aloqa</span><input id="edContact" maxlength="40" placeholder="@username" value="${esc(u.contact || '')}"></label>
         <label class="fld"><span>Joylashuv</span><input id="edLoc" maxlength="40" placeholder="Toshkent, O'zbekiston" value="${esc(u.location || '')}"></label>
         <label class="fld"><span>Sayt / GitHub</span><input id="edWeb" maxlength="100" placeholder="github.com/username" value="${esc(u.website || '')}"></label>
       </div>
@@ -262,7 +272,8 @@ function openEditProfile() {
       name: name.slice(0, 40), bio: bio.value.trim().slice(0, 200), avatar: st.avatar,
       field: m.querySelector('#edField').value, level: m.querySelector('#edLevel').value,
       location: m.querySelector('#edLoc').value.trim().slice(0, 40), website: m.querySelector('#edWeb').value.trim().slice(0, 100),
-      skills: st.skills.slice(0, 12)
+      skills: st.skills.slice(0, 12),
+      workStatus: m.querySelector('#edWork').value, contact: m.querySelector('#edContact').value.trim().slice(0, 40)
     };
     const btn = m.querySelector('#edSave'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
     try {

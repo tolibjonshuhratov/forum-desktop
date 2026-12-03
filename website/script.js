@@ -5,10 +5,7 @@
   const links = { win: base + C.WIN_FILE, mac: base + C.MAC_FILE };
   const ua = navigator.userAgent;
   const os = /Mac|iPhone|iPad/.test(ua) ? 'mac' : /Win/.test(ua) ? 'win' : 'win';
-  const ICON = {
-    win: '<svg viewBox="0 0 24 24"><path d="M3 5.5l8-1.1v7.1H3zM12 4.3L21 3v8.5h-9zM3 12.5h8v7.1l-8-1.1zM12 12.5h9V21l-9-1.3z"/></svg>',
-    mac: '<svg viewBox="0 0 24 24"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.5 1.3-2.6-.1 0-2.5-1-2.5-3.8zM14.2 5.8c.6-.8 1.1-1.9.9-3-1 0-2.1.6-2.8 1.4-.6.7-1.1 1.8-1 2.9 1.1.1 2.2-.5 2.9-1.3z"/></svg>'
-  };
+  const ICON = { win: '<use href="#i-win"/>', mac: '<use href="#i-apple"/>' };
   const name = { win: 'Windows', mac: 'macOS' };
   const other = os === 'mac' ? 'win' : 'mac';
 
@@ -24,6 +21,7 @@
   document.getElementById('dlMainIco').innerHTML = ICON[os];
   document.getElementById('dlMainTitle').textContent = `${name[os]} uchun yuklab olish`;
   document.getElementById('dlMainSub').textContent = os === 'mac' ? '.dmg · Apple Silicon va Intel' : '.exe · Windows 10/11, 64-bit';
+  document.getElementById('dlAltIco').innerHTML = ICON[other];
   document.getElementById('dlAltTitle').textContent = `${name[other]} uchun`;
   document.getElementById('dlMain').addEventListener('click', (e) => { e.preventDefault(); download(os); });
   document.getElementById('dlAlt').addEventListener('click', (e) => { e.preventDefault(); download(other); });
@@ -57,8 +55,10 @@
   selectOs(os);
 
   document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent); b.textContent = 'Nusxalandi ✓'; setTimeout(() => b.textContent = 'Nusxalash', 1800); } catch (e) {}
+    try { await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent); b.textContent = 'Nusxalandi'; setTimeout(() => b.textContent = 'Nusxalash', 1800); } catch (e) {}
   }));
+
+  document.querySelectorAll('.feat').forEach(f => f.addEventListener('pointermove', (e) => { const r = f.getBoundingClientRect(); f.style.setProperty('--mx', (e.clientX - r.left) + 'px'); f.style.setProperty('--my', (e.clientY - r.top) + 'px'); }));
 
   // nav fon + paydo bo'lish animatsiyasi
   const nav = document.getElementById('nav');

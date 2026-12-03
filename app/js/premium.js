@@ -2,7 +2,48 @@
    Forum — Premium sahifasi: tariflar (VC evaziga), emoji status,
    profil fonlari, ism effektlari, avatar halqalari, jonli ko'rinish
    ===================================================================== */
-const PREM = { emojiCat: 'classic', bgCat: 'classic', preview: {}, busy: false };
+const PREM = { emojiCat: 'classic', bgCat: 'classic', preview: {}, busy: false, open: {} };
+/* "Hammasini ko'rsatish / Kamroq" */
+function limitList(key, list, n) { return PREM.open[key] ? list : list.slice(0, n); }
+function moreBtn(key, total, n) {
+  if (total <= n) return '';
+  return `<div class="more-row"><button class="btn btn-soft btn-sm" data-act="pmore" data-k="${key}">${PREM.open[key] ? `${ico('chevR', 'rot-up')}Kamroq ko'rsatish` : `${ico('chevR', 'rot-down')}Hammasini ko'rsatish (${total})`}</button></div>`;
+}
+act('pmore', (el) => {
+  const k = el.dataset.k; const sec = el.closest('.prem-sec');
+  PREM.open[k] = !PREM.open[k];
+  renderPremium(null, true);
+  if (!PREM.open[k]) { const s2 = $('#' + sec.id); if (s2) $('#view-premium').scrollTo({ top: s2.offsetTop - 120, behavior: 'smooth' }); }
+});
+/* sinov (preview) qiymatlari bilan perks */
+function pvPerks() { const real = myPerks(); return { ...real, ...PREM.preview, tint: { ...(real.tint || {}), ...(PREM.preview.tint || {}) } }; }
+/* rang tanlagich qatori */
+function tintRow(key, p, prem, enabled) {
+  const cur = tintOf(pvPerks(), key);
+  if (!enabled) return `<div class="tint-row off">${ico('palette')}<span>Rang tanlash uchun avval elementni tanlang${key === 'emoji' ? ' (bayroq va dasturlash emojilaridan tashqari)' : ''}</span></div>`;
+  return `<div class="tint-row">${ico('palette')}<span>Rang:</span>
+    <button class="sw orig ${!cur ? 'on' : ''}" data-act="ptint" data-k="${key}" data-v="" title="Asl rang">Asl</button>
+    ${TINT_SWATCHES.map(c => `<button class="sw ${cur === c ? 'on' : ''}" style="--c:${c}" data-act="ptint" data-k="${key}" data-v="${c}" title="${c}"></button>`).join('')}
+    <label class="sw custom ${cur && !TINT_SWATCHES.includes(cur) ? 'on' : ''}" title="O'z rangingiz" style="${cur && !TINT_SWATCHES.includes(cur) ? '--c:' + cur : ''}"><input type="color" data-tint="${key}" value="${cur || '#3d8bff'}">${ico('plus')}</label>
+    ${prem ? '' : `<span class="lock-pill">${ico('lock')}Premium</span>`}</div>`;
+}
+async function setTint(key, v) {
+  const p = myPerks();
+  if (!premiumActive(p)) {
+    PREM.preview.tint = { ...(PREM.preview.tint || {}), [key]: v || null };
+    renderPremium(null, true);
+    toast('Bu Premium imkoniyat', "Rang qanday ko'rinishini yuqorida ko'ring.", '');
+    return;
+  }
+  try {
+    await db.collection('perks').doc(S.me.username).set({ tint: { [key]: v ? v : FV.delete() } }, { merge: true });
+    const t = { ...(p.tint || {}) }; if (v) t[key] = v; else delete t[key];
+    PERKS[S.me.username] = { ...(PERKS[S.me.username] || {}), tint: t, _t: now() };
+    renderPremium(null, true); renderAsidePremium();
+  } catch (e) { console.error(e); toast('Saqlanmadi', '', 'err'); }
+}
+act('ptint', (el) => setTint(el.dataset.k, el.dataset.v));
+document.addEventListener('change', (e) => { const k = e.target.dataset && e.target.dataset.tint; if (k) setTint(k, e.target.value.toLowerCase()); });
 
 registerView('premium', {
   title: () => 'Premium',
@@ -23,9 +64,9 @@ function renderPremium(view, keepScroll) {
       <p>${prem ? 'Rahmat! Siz Premium a\'zosiz — quyida ko\'rinishingizni xohlaganingizcha sozlang.' : "Profilingizni boshqalardan ajrating: noyob animatsion emoji, 30+ fon, ism effektlari va avatar halqalari."}</p>
       <div class="prem-status">
         <span class="prem-pill gold">${vcIco()} ${vc.toLocaleString('uz-UZ')} VC</span>
-        <span class="prem-pill">${prem ? `${ico('crown')}Faol · ${daysLeft} kun qoldi` : `${ico('lock')}Premium faol emas`}</span>
+        <span class="prem-pill">${p.admin ? `${ico('shield')}Administrator · cheksiz` : prem ? `${ico('crown')}Faol · ${daysLeft} kun qoldi` : `${ico('lock')}Premium faol emas`}</span>
       </div>
-      ${prem ? (() => { const plan = guessPlanLength(p); const pct = Math.max(3, Math.min(100, (p.premiumUntil - now()) / (plan * 86400000) * 100)); return `<div class="prem-active-card"><div class="row"><span>Amal qilish muddati</span><b>${esc(fmtDate(p.premiumUntil, true))} gacha</b></div><div class="prem-progress"><span style="width:${pct}%"></span></div></div>`; })() : ''}
+      ${prem && !p.admin ? (() => { const plan = guessPlanLength(p); const pct = Math.max(3, Math.min(100, (p.premiumUntil - now()) / (plan * 86400000) * 100)); return `<div class="prem-active-card"><div class="row"><span>Amal qilish muddati</span><b>${esc(fmtDate(p.premiumUntil, true))} gacha</b></div><div class="prem-progress"><span style="width:${pct}%"></span></div></div>`; })() : ''}
     </div>
 
     <div class="prem-preview"><div id="ppCard"></div></div>
@@ -54,42 +95,50 @@ function renderPremium(view, keepScroll) {
       </table>
     </div>
 
-    <div class="prem-sec">
+    <div class="prem-sec" id="secEmoji">
       <h2>${ico('smile')} Emoji status ${lock}</h2>
-      <p class="sub">Ismingiz yonida hamma joyda ko'rinadi. Boshqalar uni bosganda Premium haqida bilib oladi.</p>
+      <p class="sub">Ismingiz yonida hamma joyda ko'rinadi. ${EMOJI_DEFS.length} ta emoji, ${EMOJI_CATS.length} bo'lim. Ko'pchiligining rangini o'zingiz tanlaysiz.</p>
       <div class="cat-tabs">${EMOJI_CATS.map(([k, t]) => `<button class="${k === PREM.emojiCat ? 'on' : ''}" data-act="pcat" data-w="emoji" data-k="${k}">${t}</button>`).join('')}</div>
+      ${tintRow('emoji', p, prem, !!(p.emoji && EMOJI_MAP[p.emoji] && EMOJI_MAP[p.emoji].shape))}
       <div class="pe-grid">
         <button class="pe-cell ${!p.emoji ? 'sel' : ''}" data-act="pset" data-key="emoji" data-v="" title="Yo'q">${ico('ban')}</button>
-        ${EMOJI_DEFS.filter(e => e.cat === PREM.emojiCat).map(e => `<button class="pe-cell ${p.emoji === e.id ? 'sel' : ''}" data-act="pset" data-key="emoji" data-v="${e.id}" title="${esc(e.n)}">${emojiSvg(e.id)}${prem ? '' : `<span class="lk">${ico('lock')}</span>`}</button>`).join('')}
+        ${limitList('emoji', EMOJI_DEFS.filter(e => e.cat === PREM.emojiCat), 35).map(e => `<button class="pe-cell ${p.emoji === e.id ? 'sel' : ''}" data-act="pset" data-key="emoji" data-v="${e.id}" title="${esc(e.n)}">${emojiSvg(e.id, null, p.emoji === e.id ? tintOf(pvPerks(), 'emoji') : null)}${prem ? '' : `<span class="lk">${ico('lock')}</span>`}</button>`).join('')}
       </div>
+      ${moreBtn('emoji', EMOJI_DEFS.filter(e => e.cat === PREM.emojiCat).length, 35)}
     </div>
 
-    <div class="prem-sec">
+    <div class="prem-sec" id="secBg">
       <h2>${ico('palette')} Profil foni</h2>
-      <p class="sub">Klassik fonlar hamma uchun bepul. Animatsion fonlar — Premium.</p>
+      <p class="sub">Klassik fonlar hamma uchun bepul. Animatsion fonlar va rang tanlash — Premium.</p>
       <div class="cat-tabs">${BG_CATS.map(([k, t]) => `<button class="${k === PREM.bgCat ? 'on' : ''}" data-act="pcat" data-w="bg" data-k="${k}">${t}</button>`).join('')}</div>
+      ${tintRow('bg', p, prem, !!(p.bg && BG_MAP[p.bg] && BG_MAP[p.bg].tpl))}
       <div class="bg-grid">
         ${PREM.bgCat === 'classic' ? `<button class="bg-cell none ${!p.bg ? 'sel' : ''}" data-act="pset" data-key="bg" data-v="">Fonsiz</button>` : ''}
-        ${BACKGROUNDS.filter(b => b.cat === PREM.bgCat).map(b => { const ba = bgAttr(b.id); return `<button class="bg-cell ${ba.cls} ${p.bg === b.id ? 'sel' : ''}" style="${ba.style}" data-act="pset" data-key="bg" data-v="${b.id}">${ba.fx}${b.free ? '<span class="free">Bepul</span>' : (prem ? '' : `<span class="lk">${ico('lock')}</span>`)}<span>${esc(b.n)}</span></button>`; }).join('')}
+        ${limitList('bg', BACKGROUNDS.filter(b => b.cat === PREM.bgCat), 16).map(b => { const ba = bgAttr(b.id, p.bg === b.id ? tintOf(pvPerks(), 'bg') : null); return `<button class="bg-cell ${ba.cls} ${p.bg === b.id ? 'sel' : ''}" style="${ba.style}" data-act="pset" data-key="bg" data-v="${b.id}">${ba.fx}${b.free ? '<span class="free">Bepul</span>' : (prem ? '' : `<span class="lk">${ico('lock')}</span>`)}<span>${esc(b.n)}</span></button>`; }).join('')}
       </div>
+      ${moreBtn('bg', BACKGROUNDS.filter(b => b.cat === PREM.bgCat).length, 16)}
     </div>
 
-    <div class="prem-sec">
+    <div class="prem-sec" id="secFx">
       <h2>${ico('type')} Ism effekti ${lock}</h2>
-      <p class="sub">Ismingiz animatsion gradient bilan yonadi — lenta, chat va profilda.</p>
+      <p class="sub">Ismingiz gradient bilan yonadi — lenta, chat va profilda. Rangini ham o'zingiz tanlang.</p>
+      ${tintRow('fx', p, prem, !!p.nameFx)}
       <div class="fx-grid">
         <button class="fx-cell ${!p.nameFx ? 'sel' : ''}" data-act="pset" data-key="nameFx" data-v="">Oddiy</button>
-        ${NAME_FX.map(f => `<button class="fx-cell ${p.nameFx === f.id ? 'sel' : ''}" data-act="pset" data-key="nameFx" data-v="${f.id}">${(() => { const fa = fxAttr(f.id); return `<span class="name-wrap${fa.cls}"${fa.style}><span class="nm">${esc(f.n)}</span></span>`; })()}${prem ? '' : `<span class="lk">${ico('lock')}</span>`}</button>`).join('')}
+        ${limitList('fx', NAME_FX, 15).map(f => `<button class="fx-cell ${p.nameFx === f.id ? 'sel' : ''}" data-act="pset" data-key="nameFx" data-v="${f.id}">${(() => { const fa = fxAttr(f.id, p.nameFx === f.id ? tintOf(pvPerks(), 'fx') : null); return `<span class="name-wrap${fa.cls}"${fa.style}><span class="nm">${esc(f.n)}</span></span>`; })()}${prem ? '' : `<span class="lk">${ico('lock')}</span>`}</button>`).join('')}
       </div>
+      ${moreBtn('fx', NAME_FX.length, 15)}
     </div>
 
-    <div class="prem-sec">
+    <div class="prem-sec" id="secRing">
       <h2>${ico('sparkle')} Avatar halqasi ${lock}</h2>
-      <p class="sub">Avataringiz atrofida aylanuvchi rangli halqa.</p>
+      <p class="sub">Avataringiz atrofidagi halqa: aylanuvchi, klassik, uzuq yoki nurli. Rangini tanlang.</p>
+      ${tintRow('ring', p, prem, !!p.ring)}
       <div class="fx-grid">
         <button class="fx-cell ${!p.ring ? 'sel' : ''}" data-act="pset" data-key="ring" data-v="">${avatar(S.me, '', { noLink: true, noRing: true })}Yo'q</button>
-        ${RINGS.map(r => `<button class="fx-cell ${p.ring === r.id ? 'sel' : ''}" data-act="pset" data-key="ring" data-v="${r.id}">${avatarWithRing(S.me, r.id)}${esc(r.n)}${prem ? '' : `<span class="lk">${ico('lock')}</span>`}</button>`).join('')}
+        ${limitList('ring', RINGS, 15).map(r => `<button class="fx-cell ${p.ring === r.id ? 'sel' : ''}" data-act="pset" data-key="ring" data-v="${r.id}">${avatar(S.me, '', { noLink: true, ring: r.id, ringTint: p.ring === r.id ? tintOf(pvPerks(), 'ring') : null })}${esc(r.n)}${prem ? '' : `<span class="lk">${ico('lock')}</span>`}</button>`).join('')}
       </div>
+      ${moreBtn('ring', RINGS.length, 15)}
     </div>
 
     <div class="prem-sec prem-faq">
@@ -98,7 +147,8 @@ function renderPremium(view, keepScroll) {
         <button class="btn btn-soft btn-sm" style="margin-top:10px" data-act="dm" data-u="${esc(adminUsername())}">${ico('chat')}Administratorga yozish</button></details>
       <details><summary>Premium tugasa nima bo'ladi?</summary><p>Emoji, premium fon, ism effekti va halqa vaqtincha yashiriladi, lekin tanlovlaringiz saqlanib qoladi — qayta Premium olsangiz avtomatik qaytadi. Klassik fonlar doim bepul.</p></details>
       <details><summary>Premium faol bo'lganda yana sotib olsa bo'ladimi?</summary><p>Yo'q — ikki marta pul (VC) yechilmasligi uchun Premium faol paytida tariflar yopiq. Muddat tugagach qayta yangilaysiz.</p></details>
-      <details><summary>LinkTalk bilan bog'liqmi?</summary><p>Ha, akkaunt va Premium umumiy: LinkTalk'da olingan Premium Forum'da ham amal qiladi.</p></details>
+      <details><summary>VC ni o'zim ishlab olsam bo'ladimi?</summary><p>Ha! <b>Arena</b> bo'limida qiyin masalalarni yeching — har bir to'g'ri javob uchun 5 VC. Haftalik musobaqalarda g'oliblarga ko'proq VC beriladi.</p>
+        <button class="btn btn-soft btn-sm" style="margin-top:10px" data-act="nav" data-tab="arena">${ico('code')}Arenaga o'tish</button></details>
     </div>
   </div>`;
   renderPreviewCard();
@@ -112,14 +162,14 @@ function avatarWithRing(u, ring) { return avatar(u, '', { noLink: true, ring });
 function renderPreviewCard() {
   const box = $('#ppCard'); if (!box) return;
   const real = myPerks();
-  const pv = { ...real, ...PREM.preview };
+  const pv = pvPerks();
   const prem = premiumActive(real);
   // vaqtinchalik ko'rinish uchun PERKS ni almashtirib chizamiz
   const backup = PERKS[S.me.username];
   PERKS[S.me.username] = { ...pv, premiumUntil: Math.max(real.premiumUntil || 0, Object.keys(PREM.preview).length ? now() + 60000 : 0), _t: now() };
   const bg = pv.bg && BG_MAP[pv.bg] ? pv.bg : '';
   const isPreview = Object.keys(PREM.preview).length > 0 && !prem;
-  const ba = bgAttr(bg);
+  const ba = bgAttr(bg, tintOf(pv, 'bg'));
   box.className = `pp-card ${ba.cls}`;
   box.setAttribute('style', ba.style);
   box.innerHTML = `${ba.fx}${avatar(S.me, '', { noLink: true }).replace('class="av ', 'class="av lg ')}

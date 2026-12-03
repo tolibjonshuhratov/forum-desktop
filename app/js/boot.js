@@ -70,6 +70,9 @@ async function startApp(user, opts) {
   startChatsListener();
   startActivityListener();
   startNewPostsListener();
+  startCallsListener();
+  startContestWatcher();
+  renderBannedBanner();
   setInterval(() => { if (S.tab === 'home') $$('#feedList .post .time').forEach(el => { const p = POSTS[el.closest('.post').dataset.pid]; if (p) el.textContent = timeAgo(p.createdAt); }); }, 60000);
 
   if (opts.fresh) setTimeout(showWelcome, 500);
@@ -180,3 +183,15 @@ function showUpdateModal(u) {
   });
 }
 act('install-update', () => { if (S.update && S.update.status === 'ready') showUpdateModal(S.update); });
+
+/* cheklangan (bloklangan) akkaunt uchun ogohlantirish */
+function renderBannedBanner() {
+  const show = () => {
+    const banned = !!myPerks().banned;
+    let el = $('#bannedBar');
+    if (!banned) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'bannedBar'; document.body.appendChild(el); }
+    el.innerHTML = `${ico('ban')}<span><b>Akkauntingiz cheklangan.</b> Post va javob yoza olmaysiz. Xato deb hisoblasangiz — murojaat qiling.</span><button class="btn btn-sm btn-primary" data-act="support" data-cat="blocked">Yordam markazi</button>`;
+  };
+  show(); setInterval(show, 15000);
+}
