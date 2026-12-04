@@ -261,7 +261,10 @@ service cloud.firestore {
           && (isAdmin() || getAfter(perksPath(me())).data.get('lastUpg', '') == iid);
       }
       allow read: if signedIn();
-      allow create: if signedIn() && notBanned() && createOk();
+      // admin: bepul sovg'a — faqat asosiy shakl tekshiriladi
+      allow create: if (isAdmin() && request.resource.data.gift is string && request.resource.data.owner is string
+          && request.resource.data.from == me())
+        || (signedIn() && notBanned() && createOk());
       allow update: if signedIn() && resource.data.owner == me() && (
         changed().hasOnly(['shown', 'pinned'])
         || (changed().hasOnly(['replied']) && resource.data.gift == 'salom' && d().replied == true)

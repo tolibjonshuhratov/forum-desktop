@@ -245,7 +245,7 @@ async function buyGift(g, to, msg, anon, opts) {
     });
   } catch (e) {
     console.warn(e);
-    toast("Sovg'a yuborilmadi", e.code === 'novc' ? 'VC yetarli emas' : e.code === 'soldout' ? "Afsus, bu sovg'a tugadi" : e.code === 'permission-denied' ? "Ruxsat berilmadi — sahifani yangilab qayta urining" : 'Internetni tekshiring', 'err');
+    toast("Sovg'a yuborilmadi", e.code === 'novc' ? 'VC yetarli emas' : e.code === 'soldout' ? "Afsus, bu sovg'a tugadi" : e.code === 'permission-denied' ? "Server ruxsat bermadi — Firestore qoidalari (Rules) yangilanganini tekshiring" : ('Xatolik: ' + (e.code || e.message || 'internet')), 'err');
     return null;
   }
   GIFT.cache[iid] = { id: iid, gift: g.id, owner: to, from: me, msg, anon, ts: now(), price, conv, shown: true, pinned: false };

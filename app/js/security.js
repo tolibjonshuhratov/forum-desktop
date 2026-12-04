@@ -257,8 +257,9 @@ function applyRemoteConfig() {
     if (!an) { an = document.createElement('div'); an.id = 'announceBar'; $('#main').prepend(an); }
     an.className = 'announce-bar k-' + (['info', 'ok', 'warn', 'danger'].includes(a.kind) ? a.kind : 'info');
     an.innerHTML = `${ico(a.kind === 'warn' || a.kind === 'danger' ? 'info' : 'bell')}<span>${richInline(String(a.text).slice(0, 400))}</span><button class="icon-btn" id="annX">${ico('close')}</button>`;
-    an.querySelector('#annX').onclick = () => { try { localStorage.setItem('forum_ann_hide', String(a.v || '')); } catch (e) {} an.remove(); };
-  } else if (an) an.remove();
+    an.querySelector('#annX').onclick = () => { try { localStorage.setItem('forum_ann_hide', String(a.v || '')); } catch (e) {} an.remove(); document.body.classList.remove('has-ann'); };
+    document.body.classList.add('has-ann');
+  } else { if (an) an.remove(); document.body.classList.remove('has-ann'); }
   // texnik ishlar
   let mt = $('#maintLock');
   const m = c.maintenance || {};

@@ -370,3 +370,10 @@ label.switch:has(input:checked)::after{ transform:translateX(18px); }
 .flink{ color:var(--blue); cursor:pointer; text-decoration:underline; }
 #admTabs{ overflow-x:auto; scrollbar-width:none; } #admTabs::-webkit-scrollbar{ display:none; }
 #admTabs button{ flex:0 0 auto; padding:0 12px; white-space:nowrap; font-size:.9em; }
+/* e'lon paneli: ko'rinish ustida, sarlavha ostida */
+#announceBar{ position:absolute; top:calc(var(--tb-h) + 6px); left:16px; right:16px; z-index:20; margin:0; box-shadow:var(--shadow); backdrop-filter:blur(14px); }
+body.has-ann .view{ padding-top:calc(var(--tb-h) + 60px); }
+.announce-bar.k-info{ background:color-mix(in srgb, var(--blue) 16%, var(--card)); }
+.announce-bar.k-ok{ background:color-mix(in srgb, var(--green) 16%, var(--card)); }
+.announce-bar.k-warn{ background:color-mix(in srgb, var(--gold) 16%, var(--card)); }
+.announce-bar.k-danger{ background:color-mix(in srgb, var(--danger) 16%, var(--card)); }
