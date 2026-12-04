@@ -23,6 +23,7 @@
   document.getElementById('dlMainSub').textContent = os === 'mac' ? '.dmg · Apple Silicon va Intel' : '.exe · Windows 10/11, 64-bit';
   document.getElementById('dlAltIco').innerHTML = ICON[other];
   document.getElementById('dlAltTitle').textContent = `${name[other]} uchun`;
+  document.getElementById('dlAltSub').textContent = other === 'mac' ? '.dmg · Apple Silicon va Intel' : '.exe · Windows 10/11, 64-bit';
   document.getElementById('dlMain').addEventListener('click', (e) => { e.preventDefault(); download(os); });
   document.getElementById('dlAlt').addEventListener('click', (e) => { e.preventDefault(); download(other); });
   document.querySelectorAll('[data-dl]').forEach(el => el.addEventListener('click', (e) => {

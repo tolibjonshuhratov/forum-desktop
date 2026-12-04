@@ -203,3 +203,7 @@ details a{color:var(--acc);text-decoration:underline;text-underline-offset:3px}
 .lookup{display:flex;gap:8px}
 .lookup input{flex:1}
 .lookup .btn{width:auto}
+.window img{width:100%;height:auto;display:block}
+img{height:auto}
+.hero-in>*,.split>*{min-width:0}
+@media(max-width:600px){.dl-row .btn{width:100%}.links{display:none}.nav-in{gap:12px}.pill{flex-wrap:wrap}.stats b{font-size:24px}.win-bar span{transform:none}}
