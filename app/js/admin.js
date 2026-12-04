@@ -11,12 +11,13 @@ registerView('admin', {
   title: () => 'Admin panel',
   async render(param, view) {
     if (!isAdmin()) { view.innerHTML = `<div class="col">${emptyHtml('lock', "Ruxsat yo'q", '')}</div>`; return; }
+    if (!admUnlocked()) { view.innerHTML = admLockHtml(); bindAdmLock(view); return; }
     if (param && param.q) { ADM.q = param.q; ADM.tab = 'users'; }
     view.innerHTML = `<div class="col">
-      <div class="vhead"><h1>Admin panel</h1><div class="spacer"></div><button class="btn btn-soft btn-sm" data-act="adm-reload">${ico('refresh')}Yangilash</button></div>
+      <div class="vhead"><h1>Admin panel</h1><div class="spacer"></div><button class="btn btn-soft btn-sm" data-act="adm-lock">${ico('lock')}Qulflash</button><button class="btn btn-soft btn-sm" data-act="adm-reload">${ico('refresh')}Yangilash</button></div>
       <div class="adm-banner">${ico('shield')}<div><b>Administrator rejimi</b><span>VC berish va olish, galochka, cheklash, postlar, Arena masalalari, musobaqalar va murojaatlar. Siz uchun barcha Premium imkoniyatlari bepul.</span></div></div>
       <div class="adm-stats" id="admStats">${'<div class="adm-stat skel-row" style="height:78px;margin:0"></div>'.repeat(6)}</div>
-      <div class="tabs" id="admTabs"><button data-act="adm-tab" data-t="users" class="${ADM.tab === 'users' ? 'on' : ''}">${ico('users')}Foydalanuvchilar</button><button data-act="adm-tab" data-t="posts" class="${ADM.tab === 'posts' ? 'on' : ''}">${ico('edit')}Postlar</button><button data-act="adm-tab" data-t="arena" class="${ADM.tab === 'arena' ? 'on' : ''}">${ico('code')}Arena</button><button data-act="adm-tab" data-t="contests" class="${ADM.tab === 'contests' ? 'on' : ''}">${ico('trophy2')}Musobaqa</button><button data-act="adm-tab" data-t="support" class="${ADM.tab === 'support' ? 'on' : ''}">${ico('help')}Murojaatlar<span class="cnt-pill hidden" id="admSupCnt"></span></button></div>
+      <div class="tabs" id="admTabs"><button data-act="adm-tab" data-t="users" class="${ADM.tab === 'users' ? 'on' : ''}">${ico('users')}Foydalanuvchilar</button><button data-act="adm-tab" data-t="posts" class="${ADM.tab === 'posts' ? 'on' : ''}">${ico('edit')}Postlar</button><button data-act="adm-tab" data-t="arena" class="${ADM.tab === 'arena' ? 'on' : ''}">${ico('code')}Arena</button><button data-act="adm-tab" data-t="contests" class="${ADM.tab === 'contests' ? 'on' : ''}">${ico('trophy2')}Musobaqa</button><button data-act="adm-tab" data-t="support" class="${ADM.tab === 'support' ? 'on' : ''}">${ico('help')}Murojaatlar<span class="cnt-pill hidden" id="admSupCnt"></span></button><button data-act="adm-tab" data-t="gifts" class="${ADM.tab === 'gifts' ? 'on' : ''}">${ico('gift')}Sovg'alar</button><button data-act="adm-tab" data-t="config" class="${ADM.tab === 'config' ? 'on' : ''}">${ico('sliders')}Boshqaruv va kod</button><button data-act="adm-tab" data-t="audit" class="${ADM.tab === 'audit' ? 'on' : ''}">${ico('activity')}Xavfsizlik</button></div>
       <div class="search-big ${['users', 'posts'].includes(ADM.tab) ? '' : 'hidden'}" id="admSearchBox" style="margin-top:12px">${ico('search')}<input id="admSearch" placeholder="Ism, username, ID yoki post matni…" value="${esc(ADM.q)}" spellcheck="false"></div>
       <div id="admList"></div></div>`;
     $('#admSearch').addEventListener('input', debounce((e) => { ADM.q = e.target.value.trim().toLowerCase(); admRender(); }, 200));
@@ -61,6 +62,9 @@ function admRender() {
   } else if (ADM.tab === 'arena') { admRenderArena(box); }
   else if (ADM.tab === 'contests') { admRenderContests(box); }
   else if (ADM.tab === 'support') { admRenderSupport(box); }
+  else if (ADM.tab === 'gifts') { admRenderGifts(box); }
+  else if (ADM.tab === 'config') { admRenderConfig(box); }
+  else if (ADM.tab === 'audit') { admRenderAudit(box); }
   else {
     const list = ADM.posts.filter(p => !q || (p.text || '').toLowerCase().includes(q) || p.author.includes(q)).slice(0, 120);
     box.innerHTML = list.length ? list.map(p => postHtml(p)).join('') : emptyHtml('edit', "Postlar yo'q", '');
@@ -88,9 +92,11 @@ function admUserHtml(u) {
     </div></div>`;
 }
 async function admSetPerks(username, data) {
+  if (!admUnlocked()) throw new Error('locked');
   await db.collection('perks').doc(username).set(data, { merge: true });
   const s = await db.collection('perks').doc(username).get();
   PERKS[username] = { ...(s.data() || {}), _t: now() };
+  admLog('perks', username, JSON.stringify(data).slice(0, 280));
 }
 function admRefreshUser(username) {
   const el = $(`.adm-user[data-au="${CSS.escape(username)}"]`);
@@ -109,7 +115,7 @@ act('adm-vc', async (el) => {
   if (!ok) return;
   try {
     await admSetPerks(username, { vc: next });
-    if (amount > 0) sendNotif(username, { type: 'system', snip: `Sizga ${amount} VC berildi! Premium bo'limida ishlating 🎁` });
+    if (amount > 0) sendNotif(username, { type: 'system', snip: `Sizga ${amount} VC berildi! Premium bo'limida ishlating` });
     toast('Bajarildi', `@${username} balansi: ${next} VC`, 'ok');
     admRefreshUser(username);
   } catch (e) { toast('Xatolik', 'firestore.rules ni tekshiring', 'err'); }
@@ -119,7 +125,7 @@ act('adm-verify', async (el) => {
   const v = !getPerks(username).verified;
   try {
     await admSetPerks(username, { verified: v });
-    if (v) sendNotif(username, { type: 'system', snip: 'Akkauntingiz tasdiqlandi — galochka berildi ✅' });
+    if (v) sendNotif(username, { type: 'system', snip: 'Akkauntingiz tasdiqlandi — galochka berildi' });
     toast('Bajarildi', v ? 'Galochka berildi' : 'Galochka olindi', 'ok');
     admRefreshUser(username);
   } catch (e) { toast('Xatolik', '', 'err'); }
@@ -283,10 +289,10 @@ act('adm-award', async (el) => {
     for (let i = 0; i < rows.length; i++) {
       const prize = c.prizes[i] || 0; if (!prize) continue;
       await db.collection('perks').doc(rows[i].id).set({ vc: FV.increment(prize) }, { merge: true });
-      sendNotif(rows[i].id, { type: 'system', snip: `🏆 "${c.title}" musobaqasida ${i + 1}-o'rin! Sizga ${prize} VC berildi.` });
+      sendNotif(rows[i].id, { type: 'system', snip: ` "${c.title}" musobaqasida ${i + 1}-o'rin! Sizga ${prize} VC berildi.` });
     }
     await db.collection('contests').doc(c.id).update({ awarded: true, winners: rows.map(r => r.id) });
-    toast('Sovrinlar berildi 🎉', '', 'ok'); admRender();
+    toast('Sovrinlar berildi', '', 'ok'); admRender();
   } catch (e) { console.error(e); toast('Xatolik', '', 'err'); }
 });
 

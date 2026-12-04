@@ -31,7 +31,7 @@ async function openSupport(cat) {
       const btn = body.querySelector('#supSend'); btn.disabled = true;
       try {
         const ref = await db.collection('support').add({ username: S.me.username, name: S.me.name, contact: body.querySelector('#supContact').value.trim().slice(0, 80), category: c, message: msg.slice(0, 2000), status: 'new', reply: '', createdAt: now(), updatedAt: now(), via: 'app' });
-        body.innerHTML = `<div class="ok-box big">${ico('check')}<div><b>Murojaat yuborildi ✅</b><span>Raqami: <code class="ic">${esc(ref.id.slice(0, 8))}</code>. Administrator tez orada javob beradi.</span></div></div>`;
+        body.innerHTML = `<div class="ok-box big">${ico('check')}<div><b>Murojaat yuborildi</b><span>Raqami: <code class="ic">${esc(ref.id.slice(0, 8))}</code>. Administrator tez orada javob beradi.</span></div></div>`;
       } catch (e) { btn.disabled = false; toast('Yuborilmadi', 'Internetni tekshiring', 'err'); }
     });
   };

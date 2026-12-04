@@ -506,7 +506,9 @@ function nameHtml(u, opts) {
   const fx = prem && p.nameFx ? fxAttr(p.nameFx, tintOf(p, 'fx')) : { cls: '', style: '' };
   const link = opts.noBadgeLink ? null : u.username;
   let h = `<span class="nm">${esc(u.name || u.username)}</span>`;
-  if (prem && p.emoji && EMOJI_MAP[p.emoji]) h += emojiSvg(p.emoji, link, tintOf(p, 'emoji'));
+  const burst = opts.spark ? `<span class="es-burst">${Array.from({ length: 10 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</span>` : '';
+  if (p.giftStatusG && typeof giftStatusHtml === 'function' && typeof GIFT_MAP !== 'undefined' && GIFT_MAP[p.giftStatusG]) h += giftStatusHtml(p.giftStatusG, p.giftStatus, link, opts.spark);
+  else if (prem && p.emoji && EMOJI_MAP[p.emoji]) h += opts.spark ? `<span class="es-spark">${burst}${emojiSvg(p.emoji, link, tintOf(p, 'emoji'))}</span>` : emojiSvg(p.emoji, link, tintOf(p, 'emoji'));
   if (isVerified(u, p)) h += checkSvg(link, u.username === adminUsername());
   return `<span class="name-wrap${fx.cls}"${fx.style}>${h}</span>`;
 }

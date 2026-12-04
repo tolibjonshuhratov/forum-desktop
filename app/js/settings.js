@@ -37,6 +37,7 @@ async function renderSettings(view) {
     </div>` : ''}
     <div class="set-group"><h4>Akkaunt</h4>
       <div class="set-row click" data-act="edit-profile"><div class="s-ico">${ico('user')}</div><div class="s-txt"><b>Profilni tahrirlash</b><span>@${esc(S.me.username)} · ${esc(S.me.id || '')}</span></div>${ico('chevR')}</div>
+      <div class="set-row click" data-act="devices"><div class="s-ico">${ico('devices')}</div><div class="s-txt"><b>Qurilmalar</b><span>Akkauntingiz qaysi qurilmalarda ochiq — begonasini chiqaring</span></div>${ico('chevR')}</div>
       <div class="set-row click" data-act="change-pass"><div class="s-ico">${ico('lock')}</div><div class="s-txt"><b>Parolni o'zgartirish</b><span>Joriy parolingiz kerak bo'ladi</span></div>${ico('chevR')}</div>
       <div class="set-row click" data-act="support"><div class="s-ico">${ico('help')}</div><div class="s-txt"><b>Yordam markazi</b><span>Muammo, blok, taklif — administratorga murojaat</span></div>${ico('chevR')}</div>
       <div class="set-row click" data-act="logout"><div class="s-ico" style="color:var(--danger)">${ico('logout')}</div><div class="s-txt"><b style="color:var(--danger)">Chiqish</b><span>Akkauntdan chiqish</span></div></div>

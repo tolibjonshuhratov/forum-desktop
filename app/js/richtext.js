@@ -53,6 +53,7 @@ function richInline(text) {
       const label = raw.replace(/^https?:\/\/(www\.)?/, '');
       return `<a href="#" class="lnk" data-act="ext" data-url="${u}" title="${u}">${esc(label.length > 64 ? label.slice(0, 60) + '…' : label)}</a>`;
     });
+    h = h.replace(/(^|[\s(>])(forum:\/\/(?:join|g|u|post)\/[A-Za-z0-9_-]{1,40})/g, (m, p, u) => `${p}<a href="#" class="lnk flink" data-act="forum-link" data-href="${u}">${/join\//.test(u) ? ico('users') + "Guruhga qo'shilish" : u}</a>`);
     h = h.replace(/(^|[\s(>])@([a-z0-9_]{3,20})(?![a-z0-9_])/gi, (m, p, u) => `${p}<span class="mention" data-mu="${u.toLowerCase()}">@${u}</span>`);
     h = h.replace(/(^|[\s(>])#([\p{L}0-9_]{2,40})/gu, (m, p, t) => `${p}<a href="#" class="tag" data-act="tag" data-tag="${esc(t.toLowerCase())}">#${t}</a>`);
     h = h.replace(/\*\*([^*\n]{1,200})\*\*/g, '<b>$1</b>');
@@ -98,19 +99,31 @@ async function validateMentions(root) {
   });
 }
 
-/* emoji'larni hamma tizimda bir xil chiroyli rasmga aylantirish (Twemoji) */
-const TWEMOJI_BASE = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@17.0.2/assets/';
-let EMO_OFF = false;
+/* emoji'lar hamma joyda faqat SVG rasm (Twemoji 17, ilova ichida — internet shart emas).
+   Mahalliy fayl topilmasa CDN, u ham bo'lmasa matnga qaytadi (faqat shu bitta rasm). */
+const TWEMOJI_BASE = './vendor/twemoji/';
+const TWEMOJI_CDN = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@17.0.2/assets/svg/';
 document.addEventListener('error', (e) => {
   const t = e.target;
-  if (t && t.tagName === 'IMG' && t.classList && t.classList.contains('emo')) {
-    EMO_OFF = true;   // CDN ga ulanib bo'lmadi — tizim emojilariga qaytamiz
-    document.querySelectorAll('img.emo').forEach(i => i.replaceWith(document.createTextNode(i.alt || '')));
-  }
+  if (!t || t.tagName !== 'IMG' || !t.classList || !(t.classList.contains('emo') || t.classList.contains('emo-gift'))) return;
+  if (t.classList.contains('emo-gift') && t.dataset.fb) { t.style.visibility = 'hidden'; return; }
+  const file = String(t.getAttribute('src') || '').split('/').pop();
+  if (!t.dataset.fb && file) { t.dataset.fb = '1'; t.src = TWEMOJI_CDN + file; }
+  else t.replaceWith(document.createTextNode(t.alt || ''));
 }, true);
+function emojiCode(ch) {
+  if (!window.twemoji) return '';
+  return twemoji.convert.toCodePoint(String(ch).indexOf('\u200d') < 0 ? String(ch).replace(/\ufe0f/g, '') : String(ch));
+}
+/* bitta emoji → <img> (tugmalar, reaksiyalar, sovg'alar uchun) */
+function emojiImg(ch, cls) {
+  const c = emojiCode(ch);
+  if (!c) return esc(ch);
+  return `<img class="emo ${cls || ''}" draggable="false" alt="${esc(ch)}" src="${TWEMOJI_BASE}${c}.svg">`;
+}
 function emojify(root) {
-  if (EMO_OFF || !window.twemoji || !root) return;
-  try { twemoji.parse(root, { base: TWEMOJI_BASE, folder: 'svg', ext: '.svg', className: 'emo' }); } catch (e) {}
+  if (!window.twemoji || !root) return;
+  try { twemoji.parse(root, { callback: (icon) => TWEMOJI_BASE + icon + '.svg', className: 'emo' }); } catch (e) {}
 }
 /* matnli element yangilangandan keyin: emoji + mention */
 function enhance(root) { emojify(root); validateMentions(root); }

@@ -62,7 +62,8 @@ function handleDeepLink(url) {
     const u = new URL(url);
     const parts = (u.host + u.pathname).split('/').filter(Boolean);
     const route = { type: parts[0], id: decodeURIComponent(parts[1] || '') };
-    if (!['u', 'post', 'chat', 'premium'].includes(route.type)) return;
+    if (!['u', 'post', 'chat', 'premium', 'join', 'g', 'forum'].includes(route.type)) return;
+    if (route.id && !/^[A-Za-z0-9_.-]{1,64}$/.test(route.id)) return;
     if (win && !win.webContents.isLoading()) win.webContents.send('navigate', route);
     else pendingRoute = route;
     showWindow();
@@ -342,6 +343,11 @@ async function linkPreview(rawUrl) {
 
 /* ---------------- IPC ---------------- */
 function registerIpc() {
+  ipcMain.handle('app:device', () => {
+    const os = require('os');
+    const names = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' };
+    return { host: String(os.hostname() || '').slice(0, 40), os: `${names[process.platform] || os.type()} ${os.release()}`, arch: process.arch };
+  });
   ipcMain.handle('app:info', () => ({ version: app.getVersion(), platform: process.platform, site: CONFIG.SITE_URL, repo: CONFIG.GITHUB_REPO }));
   ipcMain.handle('settings:get', () => publicSettings());
   ipcMain.handle('settings:set', (_e, key, value) => {

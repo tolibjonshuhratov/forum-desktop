@@ -43,7 +43,7 @@ function startNewPostsListener() {
       if (p.author === S.me.username || now() - p.createdAt > 120000) return;
       if (mode === 'off' || (mode === 'following' && !S.following.has(p.author))) return;
       const u = await getUser(p.author);
-      notify({ title: `${u ? u.name : '@' + p.author} yangi post joyladi`, body: (p.text || '🖼 Rasm').slice(0, 120), route: { type: 'post', id: p.id }, kind: 'post' });
+      notify({ title: `${u ? u.name : '@' + p.author} yangi post joyladi`, body: (p.text || ' Rasm').slice(0, 120), route: { type: 'post', id: p.id }, kind: 'post' });
     });
     first = false;
   }, () => {});

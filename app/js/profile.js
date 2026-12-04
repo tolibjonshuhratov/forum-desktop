@@ -48,21 +48,22 @@ function renderProfile(u) {
   const pct = me ? profileCompleteness(u) : 100;
   const web = safeUrl(u.website && !/^https?:/i.test(u.website) ? 'https://' + u.website : u.website);
   box.innerHTML = `
-    ${(() => { const ba = userBgAttr(u.username); return `<div class="prof-cover ${ba.cls}" style="${ba.style}">${ba.fx}</div>`; })()}
+    ${(() => { const ba = userBgAttr(u.username); return `<div class="prof-cover ${ba.cls}" id="profCover" style="${ba.style}">${ba.fx}</div>`; })()}
     <div class="prof-top">
       ${avatar(u, 'xl', { noLink: true })}
       <div class="prof-btns">
         ${me ? `<button class="btn btn-ghost" data-act="edit-profile">${ico('edit')}Profilni tahrirlash</button><button class="btn btn-soft" data-act="share-profile" data-u="${esc(u.username)}" title="Ulashish">${ico('share')}</button>`
              : `<button class="btn ${following ? 'following' : 'btn-primary'}" data-act="follow" data-u="${esc(u.username)}" id="profFollowBtn">${following ? 'Obunadasiz' : "Obuna bo'lish"}</button>
                 <button class="btn btn-soft" data-act="dm" data-u="${esc(u.username)}">${ico('chat')}Xabar</button>
+                <button class="btn btn-soft" data-act="gift-to" data-u="${esc(u.username)}" title="Sovg'a yuborish" style="padding:0 11px">${ico('gift')}</button>
                 <button class="btn btn-soft" data-act="prof-menu" data-u="${esc(u.username)}" style="padding:0 11px">${ico('dots')}</button>`}
       </div>
     </div>
     <div class="prof-info">
-      <div class="prof-name">${nameHtml(u)}</div>
+      <div class="prof-name">${nameHtml(u, { spark: true })}</div>
       <div class="prof-handle"><span>@${esc(u.username)}</span><span class="dim">·</span><span class="dim selectable">ID: ${esc(u.id || '—')}</span></div>
       <div class="prof-chips">
-        ${fl ? `<span class="chip">${fl.e} ${esc(fl.n)}</span>` : ''}
+        ${fl ? `<span class="chip">${emojiImg(fl.e)} ${esc(fl.n)}</span>` : ''}
         ${u.level && LEVEL_MAP[u.level] ? `<span class="chip">${ico('briefcase')}${esc(LEVEL_MAP[u.level].n)}</span>` : ''}
         ${u.workStatus && WORK_STATUS[u.workStatus] ? `<span class="chip work ${WORK_STATUS[u.workStatus].c}">${u.workStatus === 'open' ? '<i class="pulse-dot"></i>' : ico(WORK_STATUS[u.workStatus].i)}${esc(WORK_STATUS[u.workStatus].n)}</span>` : ''}
         ${prem ? `<span class="chip prem" data-act="psheet" data-kind="emoji" data-u="${esc(u.username)}" style="cursor:pointer">${ico('crown')}Premium</span>` : ''}
@@ -87,10 +88,12 @@ function renderProfile(u) {
     <div class="tabs" style="margin-top:14px" id="profTabs">
       <button data-act="prof-tab" data-tab="posts" class="${PROF.tab === 'posts' ? 'on' : ''}">Postlar</button>
       <button data-act="prof-tab" data-tab="media" class="${PROF.tab === 'media' ? 'on' : ''}">Rasmlar</button>
+      <button data-act="prof-tab" data-tab="gifts" class="${PROF.tab === 'gifts' ? 'on' : ''}">Sovg'alar</button>
       ${me ? `<button data-act="prof-tab" data-tab="saved" class="${PROF.tab === 'saved' ? 'on' : ''}">Saqlanganlar</button>` : ''}
     </div>
     <div id="profContent"><div class="skel-row" style="height:120px"></div></div>`;
   if (!me) loadMutual(u.username);
+  giftCoverHtml(u.username).then(h => { const c = $('#profCover'); if (h && c && PROF.username === u.username) { c.className = 'prof-cover gift-bg'; c.removeAttribute('style'); c.innerHTML = h; } }).catch(() => {});
 }
 async function loadMutual(username) {
   try {
@@ -107,6 +110,7 @@ async function loadProfileTab() {
   const box = $('#profContent'); if (!box) return;
   const username = PROF.username;
   box.innerHTML = '<div class="skel-row" style="height:120px"></div><div class="skel-row" style="height:120px"></div>';
+  if (PROF.tab === 'gifts') { const h = await profileGiftsHtml(username); if (PROF.username === username && PROF.tab === 'gifts') box.innerHTML = h; return; }
   try {
     let posts;
     if (PROF.tab === 'saved') {
@@ -132,7 +136,7 @@ async function loadProfileTab() {
       return;
     }
     if (!posts.length) {
-      box.innerHTML = PROF.tab === 'saved' ? emptyHtml('bookmark', "Saqlangan postlar yo'q", "Postdagi 🔖 tugmasini bosib saqlang.")
+      box.innerHTML = PROF.tab === 'saved' ? emptyHtml('bookmark', "Saqlangan postlar yo'q", "Postdagi saqlash tugmasini bosib saqlang.")
         : username === S.me.username ? emptyHtml('edit', "Hali post yo'q", 'Birinchi postingizni yozing!', `<button class="btn btn-primary" style="margin-top:14px" data-act="compose">Post yozish</button>`)
         : emptyHtml('edit', "Hali post yo'q", '');
       return;
@@ -227,7 +231,7 @@ function openEditProfile() {
       <label class="fld"><span>Ism</span><input id="edName" maxlength="40" value="${esc(u.name || '')}"></label>
       <label class="fld"><span>Bio <small class="dim" id="edBioCnt"></small></span><textarea id="edBio" maxlength="200" placeholder="O'zingiz haqingizda qisqacha…">${esc(u.bio || '')}</textarea></label>
       <div class="edit-grid">
-        <label class="fld"><span>IT soha</span><select id="edField" class="sel-native">${IT_FIELDS.map(f => `<option value="${f.id}" ${u.field === f.id ? 'selected' : ''}>${f.e} ${esc(f.n)}</option>`).join('')}</select></label>
+        <label class="fld"><span>IT soha</span><select id="edField" class="sel-native">${IT_FIELDS.map(f => `<option value="${f.id}" ${u.field === f.id ? 'selected' : ''}>${esc(f.n)}</option>`).join('')}</select></label>
         <label class="fld"><span>Daraja</span><select id="edLevel" class="sel-native">${LEVELS.map(l => `<option value="${l.id}" ${u.level === l.id ? 'selected' : ''}>${esc(l.n)}</option>`).join('')}</select></label>
         <label class="fld"><span>Ish holati</span><select id="edWork" class="sel-native"><option value="">Ko'rsatilmasin</option>${Object.entries(WORK_STATUS).map(([k, w]) => `<option value="${k}" ${u.workStatus === k ? 'selected' : ''}>${esc(w.n)}</option>`).join('')}</select></label>
         <label class="fld"><span>Telegram / aloqa</span><input id="edContact" maxlength="40" placeholder="@username" value="${esc(u.contact || '')}"></label>

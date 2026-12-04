@@ -45,6 +45,18 @@ service cloud.firestore {
         allow write: if signedIn() && me() == u;
       }
       // Forum: saqlangan postlar (faqat egasi)
+      // qurilmalar va "Forum" xizmat chati — faqat egasi
+      match /sessions/{sid} {
+        allow read, delete: if signedIn() && me() == u;
+        allow create: if signedIn() && me() == u && request.resource.data.status in ['active', 'pending']
+          && request.resource.data.device is string && request.resource.data.device.size() <= 80;
+        allow update: if signedIn() && me() == u && request.resource.data.status in ['active', 'pending', 'terminated'];
+      }
+      match /inbox/{x} {
+        allow read, delete: if signedIn() && me() == u;
+        allow create: if (signedIn() && me() == u && request.resource.data.text.size() <= 2000) || isAdmin();
+        allow update: if signedIn() && me() == u && changed().hasOnly(['read']);
+      }
       match /saved/{p} {
         allow read, write: if signedIn() && me() == u;
       }
@@ -131,6 +143,9 @@ service cloud.firestore {
         // Arena: birinchi VC mukofoti (perks hujjati hali yo'q bo'lsa)
         || (signedIn() && me() == u && request.resource.data.keys().hasOnly(['vc', 'lastSolve'])
             && arenaRewardOk(0, request.resource.data.vc, request.resource.data.lastSolve))
+        || (signedIn() && me() == u && request.resource.data.keys().hasOnly(['giftBg', 'giftBgG', 'giftStatus', 'giftStatusG']) && giftStyleOk())
+        // sovg'ani VC ga almashtirish (perks hujjati hali yo'q bo'lsa)
+        || (signedIn() && me() == u && request.resource.data.keys().hasOnly(['vc', 'lastSold']) && giftSellOk(0))
         || (signedIn() && me() == u
             && request.resource.data.keys().hasOnly(['emoji', 'bg', 'nameFx', 'ring'])
             && request.resource.data.get('emoji', '') == ''
@@ -146,9 +161,116 @@ service cloud.firestore {
                && request.resource.data.lastSolve != resource.data.get('lastSolve', '')
                && arenaRewardOk(resource.data.get('vc', 0), request.resource.data.vc, request.resource.data.lastSolve) )
              || ( changed().hasOnly(['vc', 'premiumUntil']) && validPurchase() )
+             // sovg'alar: sotib olish, almashtirish, yangilash, bezak
+             || ( changed().hasOnly(['vc', 'lastGift']) && giftBuyOk() )
+             || ( changed().hasOnly(['vc', 'lastSold']) && giftSellOk(resource.data.get('vc', 0)) )
+             || ( changed().hasOnly(['vc', 'lastUpg']) && giftUpgOk() )
+             || ( changed().hasOnly(['giftBg', 'giftBgG', 'giftStatus', 'giftStatusG']) && giftStyleOk() )
            ));
       allow delete: if isAdmin();
     }
+    // ---------- SOVG'ALAR ----------
+    function ugPath(i) { return /databases/$(database)/documents/userGifts/$(i); }
+    function giftCfg(gid) { return get(/databases/$(database)/documents/config/gifts).data.p[gid]; }
+    function giftBuyOk() {
+      let n = request.resource.data;
+      let i = n.lastGift;
+      return i is string && i != resource.data.get('lastGift', '') && !exists(ugPath(i)) && existsAfter(ugPath(i))
+        && getAfter(ugPath(i)).data.from == me()
+        && n.vc == resource.data.get('vc', 0) - getAfter(ugPath(i)).data.price && n.vc >= 0;
+    }
+    function giftSellOk(oldVc) {
+      let n = request.resource.data;
+      let i = n.lastSold;
+      return i is string && exists(ugPath(i)) && !existsAfter(ugPath(i))
+        && get(ugPath(i)).data.owner == me() && get(ugPath(i)).data.get('up', null) == null
+        && n.vc == oldVc + get(ugPath(i)).data.get('conv', 0);
+    }
+    function giftUpgOk() {
+      let n = request.resource.data;
+      let i = n.lastUpg;
+      let x = get(ugPath(i)).data;
+      return i is string && i != resource.data.get('lastUpg', '') && x.owner == me() && x.get('up', null) == null
+        && getAfter(ugPath(i)).data.get('up', null) != null
+        && n.vc == resource.data.get('vc', 0) - giftCfg(x.gift)[3] && n.vc >= 0;
+    }
+    function ownedGift(i, gid) { return i == '' || (exists(ugPath(i)) && get(ugPath(i)).data.owner == me() && get(ugPath(i)).data.gift == gid); }
+    function giftStyleOk() {
+      let n = request.resource.data;
+      return ownedGift(n.get('giftBg', ''), n.get('giftBgG', '')) && ownedGift(n.get('giftStatus', ''), n.get('giftStatusG', ''));
+    }
+    // admin amallari jurnali — faqat qo'shiladi, o'zgartirib/o'chirib bo'lmaydi
+    match /adminLog/{x} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['act', 'target', 'detail', 'by', 'dev', 'ts'])
+        && request.resource.data.act is string && request.resource.data.detail.size() <= 300
+        && math.abs(request.resource.data.ts - nowMs()) < 600000;
+      allow update, delete: if false;
+    }
+    match /config/{k} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /giftStock/{gid} {
+      allow read: if signedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (signedIn() && changed().hasOnly(['sold', 'last'])
+        && request.resource.data.sold == resource.data.sold + 1 && request.resource.data.sold <= resource.data.supply
+        && !exists(ugPath(request.resource.data.last)) && existsAfter(ugPath(request.resource.data.last))
+        && getAfter(ugPath(request.resource.data.last)).data.gift == gid
+        && getAfter(ugPath(request.resource.data.last)).data.num == request.resource.data.sold);
+    }
+    match /giftUpN/{gid} {
+      function upOk() {
+        let l = request.resource.data.last;
+        return get(ugPath(l)).data.gift == gid && get(ugPath(l)).data.owner == me()
+          && getAfter(ugPath(l)).data.up.n == request.resource.data.n;
+      }
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.n == 1 && upOk();
+      allow update: if signedIn() && request.resource.data.n == resource.data.n + 1 && upOk();
+    }
+    match /userGifts/{iid} {
+      function d() { return request.resource.data; }
+      function stockOk(c) {
+        let sp = /databases/$(database)/documents/giftStock/$(d().gift);
+        return c[1] == 0 ? d().num == 0
+          : (getAfter(sp).data.last == iid && getAfter(sp).data.sold == get(sp).data.sold + 1 && d().num == getAfter(sp).data.sold && d().num <= c[1]);
+      }
+      function alikOk() {
+        let r = get(ugPath(d().replyTo)).data;
+        return d().gift == 'alik' && r.gift == 'salom' && r.owner == me() && r.from == d().owner
+          && r.get('replied', false) == false && getAfter(ugPath(d().replyTo)).data.replied == true;
+      }
+      function createOk() {
+        let c = giftCfg(d().gift);
+        return d().keys().hasOnly(['gift', 'owner', 'from', 'msg', 'anon', 'ts', 'price', 'conv', 'shown', 'pinned', 'num', 'replyTo'])
+          && d().from == me() && d().owner is string && exists(/databases/$(database)/documents/users/$(d().owner))
+          && c[4] == 1 && d().price == c[0] && d().conv == c[2]
+          && d().msg is string && d().msg.size() <= 140 && d().anon is bool && d().shown == true && d().pinned == false
+          && math.abs(d().ts - nowMs()) < 600000 && stockOk(c)
+          && ( isAdmin()
+            || (d().price > 0 && getAfter(perksPath(me())).data.get('lastGift', '') == iid)
+            || (d().price == 0 && alikOk()) );
+      }
+      function upgradeOk() {
+        let up = d().up;
+        return up.keys().hasOnly(['n', 'ts']) && up.n is int
+          && getAfter(/databases/$(database)/documents/giftUpN/$(resource.data.gift)).data.last == iid
+          && getAfter(/databases/$(database)/documents/giftUpN/$(resource.data.gift)).data.n == up.n
+          && (isAdmin() || getAfter(perksPath(me())).data.get('lastUpg', '') == iid);
+      }
+      allow read: if signedIn();
+      allow create: if signedIn() && notBanned() && createOk();
+      allow update: if signedIn() && resource.data.owner == me() && (
+        changed().hasOnly(['shown', 'pinned'])
+        || (changed().hasOnly(['replied']) && resource.data.gift == 'salom' && d().replied == true)
+        || (changed().hasOnly(['up']) && resource.data.get('up', null) == null && upgradeOk())
+        || (changed().hasOnly(['owner', 'prev', 'shown', 'pinned', 'tts']) && resource.data.get('up', null) != null
+            && d().prev == me() && d().owner != me() && exists(/databases/$(database)/documents/users/$(d().owner))));
+      allow delete: if isAdmin() || (signedIn() && resource.data.owner == me() && resource.data.get('up', null) == null);
+    }
+
     // klassik (bepul) fonlar: bo'sh yoki "c-" bilan boshlanadi
     function isFreeBg(v) { return v == '' || v.matches('c-[a-z0-9-]+'); }
     function arenaRewardOk(oldVc, newVc, pid) {
@@ -191,50 +313,195 @@ service cloud.firestore {
 
     // ---------- Shaxsiy chatlar ----------
     match /chats/{c} {
-      allow read: if signedIn() && (me() in resource.data.participants || isAdmin());
-      allow create: if signedIn() && me() in request.resource.data.participants;
-      allow update: if signedIn() && me() in resource.data.participants;
+      allow read: if signedIn() && (resource == null || me() in resource.data.participants || isAdmin());
+      allow create: if signedIn() && me() in request.resource.data.participants && request.resource.data.participants.size() == 2;
+      allow update: if signedIn() && me() in resource.data.participants && !changed().hasAny(['participants']);
       allow delete: if isAdmin();
 
       match /messages/{m} {
         function chat() { return get(/databases/$(database)/documents/chats/$(c)).data; }
+        function otherOf() { let p = chat().participants; return p[0] == me() ? p[1] : p[0]; }
+        function blockedByOther() {
+          let bp = /databases/$(database)/documents/blocks/$(otherOf());
+          return exists(bp) && me() in get(bp).data.get('list', []);
+        }
         allow read: if signedIn() && (me() in chat().participants || isAdmin());
-        allow create: if signedIn() && request.resource.data.from == me() && me() in chat().participants;
-        // Forum: o'z xabarini tahrirlash va reaksiyalar
+        allow create: if signedIn() && request.resource.data.from == me() && me() in chat().participants
+          && msgShapeOk() && !blockedByOther();
+        // o'z xabarini tahrirlash, reaksiyalar, so'rovnomada faqat o'z ovozi
         allow update: if signedIn() && me() in chat().participants && (
           (resource.data.from == me() && changed().hasOnly(['content', 'editedAt']) && resource.data.type == 'text')
-          || changed().hasOnly(['reactions']));
+          || changed().hasOnly(['reactions'])
+          || pollVoteOk());
         allow delete: if signedIn() && (resource.data.from == me() || isAdmin());
       }
+    }
+    // xabar shakli: o'lcham va tur cheklovlari
+    function msgShapeOk() {
+      let d = request.resource.data;
+      return d.type in ['text', 'image', 'voice', 'video', 'file', 'audio', 'poll', 'location', 'contact', 'gift', 'call', 'system']
+        && d.get('content', '') is string && d.get('content', '').size() <= 4100
+        && d.ts is number && math.abs(d.ts - nowMs()) < 86400000
+        && (d.type != 'gift' || giftMsgOk(d));
+    }
+    function pollVoteOk() {
+      return resource.data.type == 'poll' && changed().hasOnly(['pv'])
+        && request.resource.data.get('pv', {}).diff(resource.data.get('pv', {})).affectedKeys().hasOnly([me()]);
+    }
+    // sovg'a xabari faqat haqiqatan yuborilgan (egasi o'zgargan) sovg'aga ishora qiladi
+    function giftMsgOk(d) {
+      let gp = /databases/$(database)/documents/userGifts/$(d.gift.iid);
+      return d.gift.iid is string && exists(gp) && (get(gp).data.from == me() || get(gp).data.get('prev', '') == me());
+    }
+
+    // ---------- Bloklash (faqat egasi o'qiydi/yozadi) ----------
+    match /blocks/{u} {
+      allow read, write: if signedIn() && me() == u;
     }
 
     // ---------- Guruhlar ----------
     match /groups/{g} {
       function grp() { return resource.data; }
+      function nw() { return request.resource.data; }
       function gAdmin() { return me() == grp().get('owner', '') || me() in grp().get('admins', []); }
-      allow read: if signedIn() && (me() in grp().members || isAdmin());
-      allow create: if signedIn() && me() in request.resource.data.members && request.resource.data.get('owner', me()) == me();
-      allow update: if isAdmin() || (signedIn() && me() in grp().members && (
-        // oddiy a'zo: oxirgi xabar, o'qilmaganlar, yozmoqda, o'zi chiqib ketishi
-        changed().hasOnly(['lastMessage', 'lastTs', 'lastFrom', 'unread', 'typing'])
-        || (changed().hasOnly(['members', 'admins']) && request.resource.data.members.toSet() == grp().members.toSet().difference([me()].toSet()))
-        // adminlar: a'zolar, ma'lumot, mahkamlangan xabar
-        || (gAdmin() && !changed().hasAny(['owner', 'id', 'createdAt']))
-        // egasi: hammasi (egalikni topshirish ham)
-        || me() == grp().get('owner', '')
+      function gOwner() { return me() == grp().get('owner', ''); }
+      function right(k) {
+        return gOwner() || (me() in grp().get('admins', []) && grp().get('adminRights', {}).get(me(), {}).get(k, k != 'add'));
+      }
+      function perm(k, def) { return grp().get('perms', {}).get(k, def); }
+      function notBannedHere() { return !(me() in grp().get('banned', [])); }
+      function onlyAddsMe() {
+        return nw().members.toSet() == grp().members.toSet().union([me()].toSet()) && !(me() in grp().members);
+      }
+      function inviteOk(code) {
+        let ip = /databases/$(database)/documents/groupInvites/$(code);
+        let inv = get(ip).data;
+        return code is string && code.size() > 0 && exists(ip) && inv.g == g && inv.revoked != true
+          && (inv.expires == 0 || inv.expires > nowMs()) && (inv.limit == 0 || inv.uses < inv.limit);
+      }
+      allow read: if signedIn() && (resource == null || me() in grp().members || isAdmin() || grp().get('type', 'private') == 'public');
+      allow create: if signedIn() && nw().owner == me() && me() in nw().members && nw().members.size() <= 201
+        && nw().get('admins', [me()]) == [me()] && nw().name is string && nw().name.size() <= 60;
+      allow update: if isAdmin() || (signedIn() && (
+        // a'zo bo'lmagan: havola yoki ommaviy guruh orqali faqat o'zini qo'shadi
+        ( !(me() in grp().members) && notBannedHere() && onlyAddsMe()
+          && changed().hasOnly(['members', 'unread', 'joinedAt', 'joinCode'])
+          && (grp().get('type', 'private') == 'public' || inviteOk(nw().joinCode)) )
+        || ( me() in grp().members && (
+          // oddiy a'zo: oxirgi xabar, o'qilmaganlar, yozmoqda
+          changed().hasOnly(['lastMessage', 'lastTs', 'lastFrom', 'unread', 'typing'])
+          // o'zi chiqib ketishi
+          || (changed().hasOnly(['members', 'admins', 'unread']) && nw().members.toSet() == grp().members.toSet().difference([me()].toSet()) && !gOwner())
+          // a'zo qo'shish ruxsati bo'lsa: faqat qo'shadi, bloklanganlarni emas
+          || (perm('invite', false) && changed().hasOnly(['members', 'unread', 'joinedAt'])
+              && nw().members.toSet().hasAll(grp().members) && nw().members.size() <= grp().members.size() + 100
+              && !nw().members.toSet().hasAny(grp().get('banned', [])))
+          || (perm('pin', false) && changed().hasOnly(['pinned']))
+          || (perm('info', false) && changed().hasOnly(['name', 'bio', 'avatar']))
+          // adminlar: huquqlariga ko'ra
+          || (gAdmin() && !changed().hasAny(['owner', 'id', 'createdAt'])
+              && grp().owner in nw().members
+              && (!changed().hasAny(['admins', 'adminRights']) || right('add'))
+              && (!changed().hasAny(['banned', 'restricted']) || right('ban'))
+              && (!changed().hasAny(['name', 'bio', 'avatar', 'reactions', 'reactSet', 'welcome', 'history']) || right('info'))
+              && (!changed().hasAny(['perms', 'slow']) || right('ban'))
+              && (!changed().hasAny(['type', 'handle']) || gOwner())
+              && (!changed().hasAny(['pinned']) || right('pin'))
+              && (!changed().hasAny(['call']) || right('calls'))
+              && (nw().members.toSet().hasAll(grp().members) || right('ban')))
+          // egasi: hammasi (egalikni topshirish ham)
+          || gOwner()
+        ))
       ));
       allow delete: if isAdmin() || (signedIn() && me() == resource.data.get('owner', ''));
 
       match /messages/{m} {
         function g2() { return get(/databases/$(database)/documents/groups/$(g)).data; }
-        allow read: if signedIn() && (me() in g2().members || isAdmin());
-        allow create: if signedIn() && request.resource.data.from == me() && me() in g2().members;
+        function isAdm2() { return me() == g2().get('owner', '') || me() in g2().get('admins', []); }
+        function right2(k) {
+          return me() == g2().get('owner', '') || (me() in g2().get('admins', []) && g2().get('adminRights', {}).get(me(), {}).get(k, k != 'add'));
+        }
+        function p2(k, def) { return g2().get('perms', {}).get(k, def); }
+        function canPost() {
+          let t = request.resource.data.type;
+          return isAdm2() || t == 'system' || (
+            g2().get('restricted', {}).get(me(), 0) < nowMs() && p2('send', true)
+            && (!(t in ['image', 'video', 'voice', 'file', 'audio']) || p2('media', true))
+            && (t != 'poll' || p2('polls', true))
+            && (t != 'gift' || p2('gifts', true)));
+        }
+        allow read: if signedIn() && (isAdmin() || (me() in g2().members
+          && (g2().get('history', 'visible') == 'visible' || isAdm2()
+              || resource.data.ts >= g2().get('joinedAt', {}).get(me(), 0))));
+        allow create: if signedIn() && request.resource.data.from == me() && me() in g2().members && msgShapeOk() && canPost()
+          && (request.resource.data.type != 'system' || request.resource.data.content.size() <= 600);
         allow update: if signedIn() && me() in g2().members && (
           (resource.data.from == me() && changed().hasOnly(['content', 'editedAt']) && resource.data.type == 'text')
-          || changed().hasOnly(['reactions']));
-        allow delete: if isAdmin() || (signedIn() && (resource.data.from == me()
-          || me() == g2().get('owner', '') || me() in g2().get('admins', [])));
+          || (changed().hasOnly(['reactions']) && g2().get('reactions', 'all') != 'none')
+          || pollVoteOk());
+        allow delete: if isAdmin() || (signedIn() && (resource.data.from == me() || right2('del')));
       }
+      // so'nggi amallar: faqat adminlar
+      match /log/{x} {
+        function g3() { return get(/databases/$(database)/documents/groups/$(g)).data; }
+        function adm3() { return me() == g3().get('owner', '') || me() in g3().get('admins', []); }
+        allow read: if signedIn() && (adm3() || isAdmin());
+        allow create: if signedIn() && request.resource.data.by == me() && (adm3() || request.resource.data.act == 'join')
+          && request.resource.data.text.size() <= 300;
+      }
+      // guruh ovozli/video chati
+      match /call/{x} {
+        function g4() { return get(/databases/$(database)/documents/groups/$(g)).data; }
+        function mem4() { return me() in g4().members; }
+        function mgr4() {
+          return me() == g4().get('owner', '') || (me() in g4().get('admins', []) && g4().get('adminRights', {}).get(me(), {}).get('calls', true));
+        }
+        function nd() { return request.resource.data; }
+        function ownKeysOnly() {
+          return changed().hasOnly(['parts', 'hands'])
+            && nd().get('parts', {}).diff(resource.data.get('parts', {})).affectedKeys().hasOnly([me()])
+            && nd().get('hands', {}).diff(resource.data.get('hands', {})).affectedKeys().hasOnly([me()]);
+        }
+        allow read: if signedIn() && mem4();
+        // yangi chatni istalgan a'zo boshlaydi (u boshqaruvchi bo'ladi)
+        allow create: if signedIn() && mem4() && nd().by == me() && nd().active == true;
+        allow update: if signedIn() && mem4() && (
+          mgr4() || resource.data.by == me()
+          || (resource.data.get('active', false) == false && nd().by == me() && nd().active == true)
+          || (resource.data.get('active', false) == true && ownKeysOnly()));
+        allow delete: if signedIn() && (mgr4() || resource.data.by == me());
+        match /sig/{y} {
+          allow read: if signedIn() && (resource == null || resource.data.to == me() || resource.data.from == me());
+          allow create: if signedIn() && request.resource.data.from == me() && mem4();
+          allow delete: if signedIn() && (resource.data.to == me() || resource.data.from == me());
+        }
+      }
+    }
+    // taklif havolalari
+    match /groupInvites/{code} {
+      function ig() { return get(/databases/$(database)/documents/groups/$(request.resource.data.g)).data; }
+      function ig0() { return get(/databases/$(database)/documents/groups/$(resource.data.g)).data; }
+      function invRight(gd) {
+        return me() == gd.get('owner', '') || (me() in gd.get('admins', []) && gd.get('adminRights', {}).get(me(), {}).get('invite', true));
+      }
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.by == me() && invRight(ig()) && request.resource.data.uses == 0
+        && request.resource.data.revoked == false && code.size() >= 8;
+      allow update: if signedIn() && (
+        (invRight(ig0()) && changed().hasOnly(['revoked', 'title']))
+        || (changed().hasOnly(['uses']) && request.resource.data.uses == resource.data.uses + 1
+            && getAfter(/databases/$(database)/documents/groups/$(resource.data.g)).data.get('joinCode', '') == code
+            && me() in getAfter(/databases/$(database)/documents/groups/$(resource.data.g)).data.members));
+      allow delete: if signedIn() && invRight(ig0());
+    }
+    // ommaviy guruh manzillari (@handle)
+    match /groupHandles/{h} {
+      function hg(id) { return get(/databases/$(database)/documents/groups/$(id)).data; }
+      allow read: if signedIn();
+      allow create: if signedIn() && h.matches('[a-z][a-z0-9_]{4,31}') && me() == hg(request.resource.data.g).get('owner', '')
+        && request.resource.data.by == me();
+      allow delete: if signedIn() && (isAdmin() || !exists(/databases/$(database)/documents/groups/$(resource.data.g))
+        || me() == hg(resource.data.g).get('owner', ''));
     }
 
     // ---------- Qo'ng'iroqlar (Forum) ----------

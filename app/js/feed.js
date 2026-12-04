@@ -226,7 +226,7 @@ async function loadFeed(reset) {
   } finally {
     FEED.loading = false;
     const more = $('#feedMore');
-    if (more) more.innerHTML = FEED.done && FEED.list.length ? '<span class="dim">Hammasi shu ✨</span>' : '';
+    if (more) more.innerHTML = FEED.done && FEED.list.length ? '<span class="dim">Hammasi shu</span>' : '';
     setupInfinite();
   }
 }
@@ -481,10 +481,10 @@ function openComposer(opts) {
   drawImgs(); autoGrow(ta);
   if (opts.text) { ta.value = opts.text; validate(); }
   // mavzu (topic)
-  const drawTopic = () => { const f = IT_FIELD_MAP[st.topic]; m.querySelector('#cmpTopic span').textContent = f ? `${f.e} ${f.n}` : 'Mavzu tanlash'; m.querySelector('#cmpTopic').classList.toggle('set', !!f); };
+  const drawTopic = () => { const f = IT_FIELD_MAP[st.topic]; m.querySelector('#cmpTopic span').textContent = f ? f.n : 'Mavzu tanlash'; m.querySelector('#cmpTopic').classList.toggle('set', !!f); };
   m.querySelector('#cmpTopic').addEventListener('click', (e) => {
     e.stopPropagation();
-    showMenu(e.currentTarget, [{ icon: 'close', label: 'Mavzusiz', fn: () => { st.topic = ''; drawTopic(); } }, '-', ...IT_FIELDS.map(f => ({ icon: 'hash', label: `${f.e} ${f.n}`, fn: () => { st.topic = f.id; drawTopic(); } }))]);
+    showMenu(e.currentTarget, [{ icon: 'close', label: 'Mavzusiz', fn: () => { st.topic = ''; drawTopic(); } }, '-', ...IT_FIELDS.map(f => ({ icon: 'hash', label: f.n, fn: () => { st.topic = f.id; drawTopic(); } }))]);
   });
   drawTopic();
   // so'rovnoma
@@ -645,7 +645,8 @@ function renderAsidePremium() {
   el.setAttribute('style', ba.style);
   el.innerHTML = `${ba.fx}<div class="ap-emojis">${['crown', 'phoenix', 'islam_crescentStar_gold'].map(id => emojiSvg(id)).join('')}</div>
     <h4>${ico('crown')} ${prem ? 'Premium faol' : 'Forum Premium'}</h4>
-    <p>${prem ? (isAdmin() ? "Administrator · barcha imkoniyatlar cheksiz" : `${fmtDate(myPerks().premiumUntil, true)} gacha · ko'rinishingizni sozlang`) : "Noyob emoji, animatsion fonlar, ism effektlari va avatar halqalari"}</p>`;
+    <p>${prem ? (isAdmin() ? "Administrator · barcha imkoniyatlar cheksiz" : `${fmtDate(myPerks().premiumUntil, true)} gacha · ko'rinishingizni sozlang`) : "Noyob emoji, animatsion fonlar, ism effektlari, avatar halqalari va sovg'alar"}</p>
+    <div class="ap-cta">${prem ? `<span class="ap-on">${ico('check')}Faol</span>` : `<span class="ap-buy">${ico('crown')}Premium olish</span>`}<span class="ap-gift" data-act="gift-shop">${ico('gift')}Sovg'alar</span></div>`;
 }
 
 /* ---------------- QIDIRUV ---------------- */
@@ -658,7 +659,7 @@ registerView('search', {
     else if (param && param.q != null) { SEARCH.q = param.q; SEARCH.tag = null; }
     view.innerHTML = `<div class="col"><div class="vhead"><h1>Qidiruv</h1></div>
       <div class="search-big">${ico('search')}<input id="searchInput" placeholder="Odamlar, #teglar, username yoki ID" value="${esc(SEARCH.q)}" spellcheck="false"></div>
-      <div class="field-filter" id="fieldFilter"><button class="${!SEARCH.field ? 'on' : ''}" data-act="sfield" data-id="">Hammasi</button>${IT_FIELDS.map(f => `<button class="${SEARCH.field === f.id ? 'on' : ''}" data-act="sfield" data-id="${f.id}">${f.e} ${esc(f.n)}</button>`).join('')}</div>
+      <div class="field-filter" id="fieldFilter"><button class="${!SEARCH.field ? 'on' : ''}" data-act="sfield" data-id="">Hammasi</button>${IT_FIELDS.map(f => `<button class="${SEARCH.field === f.id ? 'on' : ''}" data-act="sfield" data-id="${f.id}">${emojiImg(f.e)} ${esc(f.n)}</button>`).join('')}</div>
       <div id="searchRes"></div></div>`;
     const inp = $('#searchInput');
     inp.addEventListener('input', debounce(() => { SEARCH.q = inp.value.trim(); SEARCH.tag = SEARCH.q.startsWith('#') ? SEARCH.q.slice(1).toLowerCase() : null; runSearch(); }, 250));
@@ -669,8 +670,9 @@ registerView('search', {
 act('sfield', (el) => { SEARCH.field = el.dataset.id; $$('#fieldFilter button').forEach(b => b.classList.toggle('on', b === el)); runSearch(); });
 async function loadAllUsers(force) {
   if (SEARCH.all && !force && now() - SEARCH.allT < 120000) return SEARCH.all;
-  const qs = await db.collection('users').limit(1000).get();
-  SEARCH.all = qs.docs.map(d => d.data()); SEARCH.allT = now();
+  const qs = await db.collection('users').limit(2000).get();
+  // ba'zi eski hujjatlarda username/name bo'lmasligi mumkin — qidiruv yiqilmasin
+  SEARCH.all = qs.docs.map(d => { const u = d.data() || {}; return { ...u, username: String(u.username || d.id), name: String(u.name || u.username || d.id) }; }); SEARCH.allT = now();
   SEARCH.all.forEach(cacheUser);
   return SEARCH.all;
 }
@@ -725,7 +727,7 @@ async function searchTopic(t, box) {
     const posts = qs.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.createdAt - a.createdAt);
     posts.forEach(p => { POSTS[p.id] = p; });
     await getUsers(posts.map(p => p.author));
-    box.innerHTML = `<div class="sec-title">${f ? esc(f.e + ' ' + f.n) : esc(t)} · ${posts.length} ta post <button class="btn btn-ghost btn-sm" style="margin-left:8px" data-act="nav" data-tab="search">Tozalash</button></div>` + (posts.length ? posts.map(p => postHtml(p)).join('') : emptyHtml('hash', "Bu mavzuda post yo'q", "Birinchi bo'lib yozing!", `<button class="btn btn-primary" style="margin-top:14px" data-act="compose-topic" data-t="${esc(t)}">Yozish</button>`));
+    box.innerHTML = `<div class="sec-title">${f ? emojiImg(f.e) + ' ' + esc(f.n) : esc(t)} · ${posts.length} ta post <button class="btn btn-ghost btn-sm" style="margin-left:8px" data-act="nav" data-tab="search">Tozalash</button></div>` + (posts.length ? posts.map(p => postHtml(p)).join('') : emptyHtml('hash', "Bu mavzuda post yo'q", "Birinchi bo'lib yozing!", `<button class="btn btn-primary" style="margin-top:14px" data-act="compose-topic" data-t="${esc(t)}">Yozish</button>`));
     hydrateLikes(posts.map(p => p.id)); hydrateVotes(posts.map(p => p.id));
   } catch (e) { box.innerHTML = emptyHtml('wifiOff', 'Yuklanmadi', ''); }
 }

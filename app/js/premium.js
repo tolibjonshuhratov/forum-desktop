@@ -71,6 +71,12 @@ function renderPremium(view, keepScroll) {
 
     <div class="prem-preview"><div id="ppCard"></div></div>
 
+    <div class="gift-promo" data-act="gift-shop">
+      <div class="gp-arts">${['vip.phoenix', 'hashamat.toj.oltin', 'salom', 'sevgi.atirgul.atirgul'].map(id => giftArt(id, { size: 'md' })).join('')}</div>
+      <div class="gp-txt"><h3>${ico('gift')} Sovg'alar — 1000 dan ortiq</h3><p>Salomlashuvdan tortib cheklangan VIP kolleksiyagacha. Do'stlarga yuboring, profilingizni bezang, emoji status qiling.</p></div>
+      <span class="btn btn-gold">Do'konni ochish</span>
+    </div>
+
     <div class="prem-sec">
       <h2>${ico('zap')} Tariflar</h2>
       <p class="sub">${prem ? "Premium hozir faol. Muddat tugagach shu yerdan qayta yangilashingiz mumkin." : 'Premium VC (virtual coin) evaziga olinadi. VC ni administrator beradi.'}</p>
@@ -223,7 +229,7 @@ act('buy-plan', async (el) => {
     });
     PREM.preview = {};
     celebrate();
-    toast('Premium faollashdi! 🎉', `${pl.title} — ko'rinishingizni sozlang`, 'ok');
+    toast('Premium faollashdi!', `${pl.title} — ko'rinishingizni sozlang`, 'ok');
   } catch (e) {
     if (e.message === 'active') toast('Premium allaqachon faol', '', '');
     else if (e.message === 'no-vc') toast('VC yetarli emas', '', 'err');

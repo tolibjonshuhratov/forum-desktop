@@ -48,6 +48,7 @@ async function startApp(user, opts) {
   // obunalar, saqlanganlar, perks
   try { const fs = await db.collection('users').doc(user.username).collection('following').limit(2000).get(); fs.forEach(d => S.following.add(d.id)); } catch (e) {}
   loadSaved();
+  loadBlocks();
   db.collection('perks').doc(user.username).onSnapshot((s) => {
     const prev = myPerks();
     PERKS[user.username] = { ...(s.exists ? s.data() : {}), _t: now() };
@@ -72,6 +73,7 @@ async function startApp(user, opts) {
   startNewPostsListener();
   startCallsListener();
   startContestWatcher();
+  startSecurity(opts).catch(e => console.warn('security', e));
   renderBannedBanner();
   setInterval(() => { if (S.tab === 'home') $$('#feedList .post .time').forEach(el => { const p = POSTS[el.closest('.post').dataset.pid]; if (p) el.textContent = timeAgo(p.createdAt); }); }, 60000);
 
@@ -84,7 +86,7 @@ async function startApp(user, opts) {
 function showWelcome() {
   const m = openModal(`<div class="psheet" style="--g:#3d8bff">
     <div class="big"><img src="./assets/logo.png" style="width:84px;height:84px;border-radius:22px" alt=""></div>
-    <h3>Forum'ga xush kelibsiz, ${esc(S.me.name.split(' ')[0])}! 🎉</h3>
+    <h3>Forum'ga xush kelibsiz, ${esc(S.me.name.split(' ')[0])}!</h3>
     <p>Profilingizni to'ldiring — bio, avatar, ko'nikmalar va joylashuv. Shunda hamkasblaringiz sizni osonroq topadi.</p>
     <div class="perks-mini"><div>${ico('edit')}Post yozing</div><div>${ico('userPlus')}Obuna bo'ling</div><div>${ico('chat')}Yozishing</div></div>
     <div class="row gap"><button class="btn btn-soft btn-lg" id="wLater">Keyinroq</button><button class="btn btn-primary btn-lg" id="wGo">Profilni to'ldirish</button></div></div>`, 'sm', () => setTimeout(askNotifications, 600));
@@ -108,7 +110,7 @@ function askNotifications() {
     closeModal();
     if (!DESKTOP && 'Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
     // macOS birinchi bildirishnomada ruxsat so'raydi — shuning uchun darhol bitta yuboramiz
-    if (DESKTOP) DESKTOP.notify({ title: 'Forum', body: 'Bildirishnomalar yoqildi ✅', force: true, silent: getPrefs().sound !== 'system' });
+    if (DESKTOP) DESKTOP.notify({ title: 'Forum', body: 'Bildirishnomalar yoqildi', force: true, silent: getPrefs().sound !== 'system' });
     playSound('notif');
   });
 }
@@ -132,7 +134,7 @@ if (DESKTOP) {
   DESKTOP.onResume(() => { if (S.me) db.collection('presence').doc(S.me.username).set({ online: true, ts: now() }).catch(() => {}); });
   DESKTOP.onUpdate((u) => { S.update = u; renderUpdateUi(u); });
   DESKTOP.onLiveReady(() => {
-    toast("Forum yangilandi ✨", "Yangi o'zgarishlarni ko'rish uchun bosing", 'ok', () => DESKTOP.applyLive());
+    toast("Forum yangilandi", "Yangi o'zgarishlarni ko'rish uchun bosing", 'ok', () => DESKTOP.applyLive());
   });
   setTimeout(() => DESKTOP.updateState && DESKTOP.updateState().then(st => { if (st && st.shell) { S.update = st.shell; renderUpdateUi(st.shell, true); } }), 3000);
 } else {
@@ -159,7 +161,7 @@ function updateRowText(u) {
   if (!u) return "Yangilanishlarni tekshirish";
   if (u.status === 'downloading') return `v${esc(u.latest)} yuklanmoqda… ${u.progress || 0}%`;
   if (u.status === 'ready') return `v${esc(u.latest)} tayyor — o'rnatish uchun "Yangilash" ni bosing`;
-  if (u.status === 'latest') return "Sizda eng so'nggi versiya ✓";
+  if (u.status === 'latest') return "Sizda eng so'nggi versiya";
   if (u.status === 'not-configured') return 'GitHub repo sozlanmagan (electron/config.js)';
   if (u.status === 'error') return "Tekshirib bo'lmadi, keyinroq qayta urinadi";
   return 'Yangilanishlarni tekshirish';
@@ -173,7 +175,7 @@ function renderUpdateUi(u, silent) {
 function showUpdateModal(u) {
   const m = openModal(`<div class="psheet" style="--g:#3d8bff">
     <div class="big"><img src="./assets/logo.png" style="width:84px;height:84px;border-radius:22px" alt=""></div>
-    <h3>Forum v${esc(u.latest)} tayyor 🎉</h3>
+    <h3>Forum v${esc(u.latest)} tayyor</h3>
     <p>Yangi versiya yuklab olindi. "Yangilash" ni bossangiz, Forum yopiladi, yangilanadi va o'zi qayta ochiladi. Ma'lumotlaringiz saqlanib qoladi.</p>
     <div class="row gap"><button class="btn btn-soft btn-lg" data-act="close-modal">Keyinroq</button><button class="btn btn-primary btn-lg" id="updGo">${ico('download')}Yangilash</button></div></div>`, 'sm');
   m.querySelector('#updGo').addEventListener('click', async () => {

@@ -65,12 +65,18 @@ async function checkLive() {
     fs.rmSync(tmp, { recursive: true, force: true });
     const prevDir = cur ? path.join(LIVE_DIR(), cur.version) : null;
     const prevFiles = (cur && cur.files) || {};
+    const bundledDir = path.dirname(ctx.bundledIndex);
     for (const [rel, hash] of Object.entries(manifest.files)) {
       if (rel.includes('..')) throw new Error('bad path');
       const out = path.join(tmp, rel);
       fs.mkdirSync(path.dirname(out), { recursive: true });
       // o'zgarmagan fayllar qayta yuklanmaydi
       if (prevDir && prevFiles[rel] === hash && fs.existsSync(path.join(prevDir, rel))) { fs.copyFileSync(path.join(prevDir, rel), out); continue; }
+      // ilova ichidagi nusxa bilan bir xil bo'lsa — tarmoqdan emas, diskdan olinadi (twemoji kabi minglab fayllar)
+      try {
+        const local = fs.readFileSync(path.join(bundledDir, rel));
+        if (sha256(local) === hash) { fs.writeFileSync(out, local); continue; }
+      } catch (e) {}
       const buf = await fetchBuf(`${site}/live/${rel.split('/').map(encodeURIComponent).join('/')}?v=${manifest.version}`);
       if (sha256(buf) !== hash) throw new Error('hash mismatch ' + rel);
       fs.writeFileSync(out, buf);

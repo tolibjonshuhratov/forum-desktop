@@ -146,6 +146,7 @@ function watchCallDoc() {
 /* ---------------- chiquvchi ---------------- */
 act('call', (el) => { const id = CHAT.active && CHAT.active.type === 'dm' ? CHAT.active.id : el.dataset.u; if (id) startCall(id, el.dataset.video === '1'); });
 async function startCall(username, video) {
+  if (typeof featureOn === 'function' && !featureOn('calls')) return toast("Qo'ng'iroqlar vaqtincha o'chirilgan", '', 'err');
   if (CALL.id) return toast("Siz allaqachon qo'ng'iroqdasiz", '', 'err');
   if (!navigator.mediaDevices) return toast('Qurilma qo\'llab-quvvatlamaydi', '', 'err');
   await getUser(username);
@@ -284,7 +285,7 @@ function finishCall(status, byMe) {
   // qo'ng'iroq tarixi — faqat chaqiruvchi yozadi
   if (CALL.role === 'caller' && CALL.other && CALL.id && CALL.id !== 'pending') {
     const st = dur > 0 ? 'ended' : (status === 'rejected' ? 'rejected' : status === 'cancelled' ? 'cancelled' : 'missed');
-    pushMessage({ type: 'call', content: '', call: { video: CALL.video, status: st, dur: Math.round(dur) } }, st === 'ended' ? `📞 Qo'ng'iroq · ${fmtDur(dur)}` : "📞 Javobsiz qo'ng'iroq", { type: 'dm', id: CALL.other });
+    pushMessage({ type: 'call', content: '', call: { video: CALL.video, status: st, dur: Math.round(dur) } }, st === 'ended' ? ` Qo'ng'iroq · ${fmtDur(dur)}` : " Javobsiz qo'ng'iroq", { type: 'dm', id: CALL.other });
   }
   if (dur > 0) toast("Qo'ng'iroq tugadi", fmtDur(dur), '');
   tone(620, 0, .12, .06); tone(440, .14, .2, .06);

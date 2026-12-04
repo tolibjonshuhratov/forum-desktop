@@ -20,13 +20,13 @@ const LEVEL_MAP = Object.fromEntries(LEVELS.map(l => [l.id, l]));
 function fieldLabel(u) {
   if (!u || !u.field || !IT_FIELD_MAP[u.field]) return '';
   const f = IT_FIELD_MAP[u.field];
-  return `${f.e} ${f.n}${u.level && LEVEL_MAP[u.level] ? ' · ' + LEVEL_MAP[u.level].n : ''}`;
+  return `${f.n}${u.level && LEVEL_MAP[u.level] ? ' · ' + LEVEL_MAP[u.level].n : ''}`;
 }
 
 const REG = { field: null, level: 'junior' };
 
 function initAuthUi() {
-  $('#fieldGrid').innerHTML = IT_FIELDS.map(f => `<button type="button" class="field-chip" data-act="pick-field" data-id="${f.id}"><span class="fe">${f.e}</span>${esc(f.n)}</button>`).join('');
+  $('#fieldGrid').innerHTML = IT_FIELDS.map(f => `<button type="button" class="field-chip" data-act="pick-field" data-id="${f.id}"><span class="fe">${emojiImg(f.e)}</span>${esc(f.n)}</button>`).join('');
   $('#levelRow').innerHTML = LEVELS.map(l => `<button type="button" class="${l.id === REG.level ? 'on' : ''}" data-act="pick-level" data-id="${l.id}">${esc(l.n)}</button>`).join('');
   $('#loginForm').addEventListener('submit', (e) => { e.preventDefault(); doLogin(); });
   $('#regForm').addEventListener('submit', (e) => { e.preventDefault(); doRegister(); });
@@ -47,7 +47,7 @@ function initAuthUi() {
       // Kirmagan foydalanuvchi users ni o'qiy olmaydi — shuning uchun Auth orqali tekshiramiz
       const methods = await auth.fetchSignInMethodsForEmail(usernameToEmail(v));
       if (methods && methods.length) { h.textContent = 'Bu username band'; h.className = 'fld-hint bad'; }
-      else { h.textContent = `@${v} ✓`; h.className = 'fld-hint ok'; }
+      else { h.textContent = `@${v}`; h.className = 'fld-hint ok'; }
     } catch (e) { h.textContent = ''; h.className = 'fld-hint'; }
   }, 450);
   $('#regUser').addEventListener('input', () => { $('#regUser').value = $('#regUser').value.toLowerCase().replace(/[^a-z0-9_]/g, ''); checkUser(); });

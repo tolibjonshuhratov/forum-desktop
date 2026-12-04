@@ -14,6 +14,7 @@ const DESKTOP = window.forum || null;
 const S = {
   me: null,                 // joriy foydalanuvchi hujjati
   following: new Set(),     // men obuna bo'lganlar
+  blocked: new Set(),       // men bloklaganlar
   users: {},                // username -> user (kesh)
   usersT: {},               // username -> yuklangan vaqt
   tab: 'home',
@@ -253,8 +254,8 @@ function emojiPicker(anchor, onPick) {
   const keys = Object.keys(EMOJI_SETS);
   let cur = keys[0];
   const draw = () => {
-    pop.innerHTML = `<div class="emoji-tabs">${keys.map(k => `<button class="${k === cur ? 'on' : ''}" data-k="${k}">${k}</button>`).join('')}</div>
-      <div class="emoji-grid">${EMOJI_SETS[cur].split(' ').map(e => `<button data-e="${e}">${e}</button>`).join('')}</div>`;
+    pop.innerHTML = `<div class="emoji-tabs">${keys.map(k => `<button class="${k === cur ? 'on' : ''}" data-k="${k}">${emojiImg(k)}</button>`).join('')}</div>
+      <div class="emoji-grid">${EMOJI_SETS[cur].split(' ').map(e => `<button data-e="${e}">${emojiImg(e)}</button>`).join('')}</div>`;
   };
   draw();
   pop.addEventListener('mousedown', (e) => e.preventDefault());
@@ -409,6 +410,9 @@ function routeTo(route) {
   else if (route.type === 'arena') go('arena', route.id || null);
   else if (route.type === 'premium') go('premium');
   else if (route.type === 'activity') go('activity');
+  else if (route.type === 'forum') ACTIONS['open-forum-chat']();
+  else if (route.type === 'join') joinByCode(route.id);
+  else if (route.type === 'g') openGroupByHandle(route.id);
 }
 
 /* dock / taskbar badge */

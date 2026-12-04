@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('forum', {
   isDesktop: true,
   platform: process.platform,
   info: () => ipcRenderer.invoke('app:info'),
+  device: () => ipcRenderer.invoke('app:device'),
   notify: (n) => ipcRenderer.send('notify', n),
   setBadge: (count, overlayDataUrl) => ipcRenderer.send('badge', count, overlayDataUrl || null),
   setTheme: (mode) => ipcRenderer.send('theme', mode),

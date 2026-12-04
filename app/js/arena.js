@@ -1,3 +1,5 @@
+const MEDALS = ['\ud83e\udd47', '\ud83e\udd48', '\ud83e\udd49'];
+function medalImg(i) { return emojiImg(MEDALS[i] || ''); }
 /* =====================================================================
    Forum — ARENA: kod mashq qilish va musobaqalar
    arenaProblems/{pid} = { title, kind:'quiz'|'output'|'code', lang, level, points, reward, body,
@@ -143,7 +145,7 @@ async function openProblem(pid, contest) {
       <div class="pr-tags big"><span class="lv ${lv.c}">${lv.n}</span><span>${esc(LANGS_A[p.lang] || p.lang)}</span><span>${ico(k.i)}${esc(k.n)}</span><span>+${p.points || lv.pts} ball</span>${!contest && (p.reward || 0) > 0 ? `<span class="vc">${ico('coin')}${p.reward} VC</span>` : ''}</div>
       <div class="pr-body rich">${richText(p.body || '')}</div>
       <div id="prWork"></div>
-      <div class="pr-status" id="prStatus">${solved ? `<div class="ok-box">${ico('check')}Siz bu masalani yechgansiz! ✨</div>` : `<span class="dim">Urinishlar: ${tries}/${max}</span>`}</div>
+      <div class="pr-status" id="prStatus">${solved ? `<div class="ok-box">${ico('check')}Siz bu masalani yechgansiz!</div>` : `<span class="dim">Urinishlar: ${tries}/${max}</span>`}</div>
     </div>
     <div class="modal-foot" id="prFoot"></div>`, 'lg');
   const work = m.querySelector('#prWork'), foot = m.querySelector('#prFoot');
@@ -199,7 +201,7 @@ async function openProblem(pid, contest) {
     const showRun = (res) => {
       if (res.fatal) {
         con.classList.remove('hidden');
-        con.textContent = '⛔ ' + explainErr(res.fatal, p.fn || 'solve', st.lang) + (res.logs && res.logs.length ? '\n\n' + res.logs.join('\n') : '');
+        con.textContent = explainErr(res.fatal, p.fn || 'solve', st.lang) + (res.logs && res.logs.length ? '\n\n' + res.logs.join('\n') : '');
         $$('.test', work).forEach(t => t.className = 'test fail'); return false;
       }
       let allOk = true;
@@ -209,14 +211,14 @@ async function openProblem(pid, contest) {
         if (!ok) allOk = false;
         el.className = 'test ' + (ok ? 'pass' : 'fail');
         el.querySelector('.t-ico').innerHTML = ico(ok ? 'check' : 'close');
-        el.querySelector('.t-got').textContent = r.ok ? (ok ? `✓ ${r.ms != null ? r.ms.toFixed(1) + ' ms' : ''}` : `olindi: ${r.value}`) : `xato: ${r.error}`;
+        el.querySelector('.t-got').textContent = r.ok ? (ok ? `OK ${r.ms != null ? r.ms.toFixed(1) + ' ms' : ''}` : `olindi: ${r.value}`) : `xato: ${r.error}`;
       });
       const rs = res.results || [];
       const noReturn = rs.length && rs.every(r => r.ok && r.value === 'null') && (p.tests || []).some(t => t.expected !== null);
       const firstErr = rs.find(r => !r.ok);
       const hint = allOk ? '' : noReturn ? "Funksiya hech narsa qaytarmadi. Javobni print() bilan chiqarmang — return bilan qaytaring."
         : firstErr ? explainErr(firstErr.error, p.fn || 'solve', st.lang) : '';
-      const lines = [...(hint ? ['💡 ' + hint] : []), ...(res.logs || [])];
+      const lines = [...(hint ? ['Maslahat: ' + hint] : []), ...(res.logs || [])];
       con.classList.toggle('hidden', !lines.length); con.textContent = lines.join('\n');
       return allOk;
     };
@@ -356,7 +358,7 @@ async function submitAnswer(p, answer, modal, contest) {
       ARENA.solved.add(p.id);
       ARENA.stats = { ...ARENA.stats, pts: (ARENA.stats.pts || 0) + points, solved: (ARENA.stats.solved || 0) + 1, vcEarned: (ARENA.stats.vcEarned || 0) + (p.reward || 0) };
     }
-    statusEl.innerHTML = `<div class="ok-box big">${ico('check')}<div><b>To'g'ri! 🎉</b><span>+${points} ball${!contest && p.reward ? ` · +${p.reward} VC balansingizga qo'shildi` : ''}</span></div></div>`;
+    statusEl.innerHTML = `<div class="ok-box big">${ico('check')}<div><b>To'g'ri!</b><span>+${points} ball${!contest && p.reward ? ` · +${p.reward} VC balansingizga qo'shildi` : ''}</span></div></div>`;
     statusEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     celebrate();
     const el = $('#arStats'); if (el) el.innerHTML = arStatsHtml();
@@ -383,7 +385,7 @@ async function renderRating(box) {
     await getUsers(rows.map(r => r.id));
     box.innerHTML = rows.length ? `<div class="rank-list">${rows.map((r, i) => {
       const u = S.users[r.id] || { username: r.id, name: r.name || r.id };
-      return `<div class="rank ${r.id === S.me.username ? 'me' : ''}"><span class="rk rk-${i + 1}">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>${avatar(u, 'sm')}<div class="meta" data-act="user" data-u="${esc(r.id)}">${nameHtml(u)}<div class="dim">${r.solved || 0} ta masala</div></div><b>${fmtNum(r.pts || 0)}</b></div>`;
+      return `<div class="rank ${r.id === S.me.username ? 'me' : ''}"><span class="rk rk-${i + 1}">${i < 3 ? medalImg(i) : i + 1}</span>${avatar(u, 'sm')}<div class="meta" data-act="user" data-u="${esc(r.id)}">${nameHtml(u)}<div class="dim">${r.solved || 0} ta masala</div></div><b>${fmtNum(r.pts || 0)}</b></div>`;
     }).join('')}</div>` : emptyHtml('trend', "Reyting hali bo'sh", "Birinchi masalani yeching va reytingda birinchi bo'ling!");
   } catch (e) { box.innerHTML = emptyHtml('wifiOff', 'Yuklanmadi', ''); }
 }
@@ -433,7 +435,7 @@ function renderAsideContest(tickOnly) {
   el.innerHTML = `<div class="aside-contest ${live ? 'live' : ''}" data-act="nav-contest">
     <div class="ac-top">${live ? '<span class="live-dot"></span>JONLI' : `${ico('calendar')}Tez orada`}<span class="ac-time">${contestTimerText(c)}</span></div>
     <h4>${ico('trophy2')}${esc(c.title)}</h4>
-    <p>${(c.prizes || []).filter(Boolean).length ? `Sovrinlar: ${(c.prizes || []).filter(Boolean).map((p, i) => ['🥇', '🥈', '🥉'][i] + ' ' + p + ' VC').join(' · ')}` : esc(c.desc || 'Arena musobaqasi')}</p>
+    <p>${(c.prizes || []).filter(Boolean).length ? `Sovrinlar: ${(c.prizes || []).filter(Boolean).map((p, i) => medalImg(i) + ' ' + p + ' VC').join(' · ')}` : esc(c.desc || 'Arena musobaqasi')}</p>
     <button class="btn btn-sm ${live ? 'btn-gold' : 'btn-ghost'}">${live ? 'Qatnashish' : 'Batafsil'}</button></div>`;
 }
 act('nav-contest', () => { ARENA.tab = 'contest'; go('arena', 'c:' + (ARENA.contest ? ARENA.contest.id : '')); });
@@ -451,7 +453,7 @@ async function renderContestTab(box) {
     html += `<div class="contest-card ${live ? 'live' : ''}">
       <div class="cc-head"><div><div class="cc-kick">${live ? '<span class="live-dot"></span>Jonli musobaqa' : 'Kelgusi musobaqa'}</div><h2>${esc(c.title)}</h2><p>${richText(c.desc || '')}</p></div>
         <div class="cc-timer"><span id="ctTimer">${contestTimerText(c)}</span><small>${fmtDate(c.startAt, true)} ${fmtTime(c.startAt)} – ${fmtTime(c.endAt)}</small></div></div>
-      <div class="cc-prizes">${(c.prizes || []).map((p, i) => p ? `<div class="prize p${i + 1}"><span>${['🥇', '🥈', '🥉'][i]}</span><b>${p} VC</b><small>${i + 1}-o'rin</small></div>` : '').join('')}</div>
+      <div class="cc-prizes">${(c.prizes || []).map((p, i) => p ? `<div class="prize p${i + 1}"><span>${medalImg(i)}</span><b>${p} VC</b><small>${i + 1}-o'rin</small></div>` : '').join('')}</div>
       ${live ? (entry ? `<div class="cc-me">Sizning ballingiz: <b>${entry.score || 0}</b> · Yechilgan: ${(entry.solved || []).length}/${probs.length}</div>
         <div class="pr-list">${probs.map(p => { const done = (entry.solved || []).includes(p.id); return problemCard({ ...p, reward: 0 }).replace('data-act="ar-open"', 'data-act="ct-open"').replace(done ? 'pr-card ' : 'pr-card', done ? 'pr-card done ' : 'pr-card'); }).join('')}</div>`
         : `<button class="btn btn-gold btn-lg" data-act="ct-join" data-id="${esc(c.id)}">${ico('trophy2')}Musobaqaga qo'shilish</button>`)
@@ -472,12 +474,12 @@ async function loadContestBoard(cid, box) {
     const qs = await db.collection('contests').doc(cid).collection('entries').orderBy('score', 'desc').limit(30).get();
     const rows = qs.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.score || 0) - (a.score || 0) || (a.lastAt || 0) - (b.lastAt || 0));
     await getUsers(rows.map(r => r.id));
-    box.innerHTML = rows.length ? `<div class="rank-list">${rows.map((r, i) => { const u = S.users[r.id] || { username: r.id, name: r.id }; return `<div class="rank ${r.id === S.me.username ? 'me' : ''}"><span class="rk">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>${avatar(u, 'sm')}<div class="meta">${nameHtml(u)}<div class="dim">${(r.solved || []).length} ta yechim</div></div><b>${r.score || 0}</b></div>`; }).join('')}</div>` : '<p class="muted">Hali qatnashchilar yo\'q</p>';
+    box.innerHTML = rows.length ? `<div class="rank-list">${rows.map((r, i) => { const u = S.users[r.id] || { username: r.id, name: r.id }; return `<div class="rank ${r.id === S.me.username ? 'me' : ''}"><span class="rk">${i < 3 ? medalImg(i) : i + 1}</span>${avatar(u, 'sm')}<div class="meta">${nameHtml(u)}<div class="dim">${(r.solved || []).length} ta yechim</div></div><b>${r.score || 0}</b></div>`; }).join('')}</div>` : '<p class="muted">Hali qatnashchilar yo\'q</p>';
     return rows;
   } catch (e) { box.innerHTML = '<p class="muted">Yuklanmadi</p>'; return []; }
 }
 act('ct-join', async (el) => {
-  try { await db.collection('contests').doc(el.dataset.id).collection('entries').doc(S.me.username).set({ score: 0, solved: [], joinedAt: now(), lastAt: now() }); toast("Musobaqaga qo'shildingiz! Omad 🍀", '', 'ok'); renderArenaBody(); }
+  try { await db.collection('contests').doc(el.dataset.id).collection('entries').doc(S.me.username).set({ score: 0, solved: [], joinedAt: now(), lastAt: now() }); toast("Musobaqaga qo'shildingiz! Omad", '', 'ok'); renderArenaBody(); }
   catch (e) { toast("Qo'shilib bo'lmadi", '', 'err'); }
 });
 act('ct-open', (el) => { if (!ARENA.contest || !contestLive(ARENA.contest)) return toast('Musobaqa vaqti emas', '', 'err'); openProblem(el.dataset.id, ARENA.contest); });

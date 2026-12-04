@@ -14,7 +14,7 @@
     if (!configured) { toast('Yuklab olish tez orada ochiladi — reliz hali chiqmagan.'); return; }
     location.href = links[target];
     toast(`${name[target]} uchun yuklab olinmoqda… O'rnatish qadamlari pastda.`);
-    setTimeout(() => { selectOs(target); document.getElementById('install').scrollIntoView({ behavior: 'smooth' }); }, 800);
+    setTimeout(() => { selectOs(target); document.getElementById('install').scrollIntoView(); }, 800);
   }
 
   // asosiy tugma — foydalanuvchi tizimiga qarab
@@ -49,7 +49,6 @@
     document.querySelectorAll('.os-tabs button').forEach(b => b.classList.toggle('on', b.dataset.os === o));
     document.getElementById('pane-win').classList.toggle('hidden', o !== 'win');
     document.getElementById('pane-mac').classList.toggle('hidden', o !== 'mac');
-    document.querySelectorAll('.os-pane:not(.hidden) .reveal').forEach(el => el.classList.add('in'));
   }
   document.querySelectorAll('.os-tabs button').forEach(b => b.addEventListener('click', () => selectOs(b.dataset.os)));
   selectOs(os);
@@ -58,12 +57,5 @@
     try { await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent); b.textContent = 'Nusxalandi'; setTimeout(() => b.textContent = 'Nusxalash', 1800); } catch (e) {}
   }));
 
-  document.querySelectorAll('.feat').forEach(f => f.addEventListener('pointermove', (e) => { const r = f.getBoundingClientRect(); f.style.setProperty('--mx', (e.clientX - r.left) + 'px'); f.style.setProperty('--my', (e.clientY - r.top) + 'px'); }));
 
-  // nav fon + paydo bo'lish animatsiyasi
-  const nav = document.getElementById('nav');
-  const onScroll = () => nav.classList.toggle('scrolled', scrollY > 20);
-  addEventListener('scroll', onScroll, { passive: true }); onScroll();
-  const io = new IntersectionObserver((ents) => ents.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
-  document.querySelectorAll('.reveal, .shot-wrap').forEach(el => io.observe(el));
 })();
