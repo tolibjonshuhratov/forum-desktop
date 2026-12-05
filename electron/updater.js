@@ -31,6 +31,9 @@ function sha256(buf) { return crypto.createHash('sha256').update(buf).digest('he
 
 /* ======================= 1) JONLI YANGILANISH ======================= */
 const LIVE_DIR = () => path.join(app.getPath('userData'), 'live');
+// Jonli to'plamda albatta bo'lishi kerak bo'lgan fayllar — bo'lmasa u buzuq hisoblanadi
+const LIVE_REQUIRED = ['index.html', 'css/app.css', 'js/core.js', 'js/boot.js', 'js/config.js'];
+function liveComplete(files) { return !!files && LIVE_REQUIRED.every(f => Object.prototype.hasOwnProperty.call(files, f)); }
 function readCurrentLive() {
   try { return JSON.parse(fs.readFileSync(path.join(LIVE_DIR(), 'current.json'), 'utf8')); } catch (e) { return null; }
 }
@@ -38,8 +41,9 @@ function readCurrentLive() {
 function resolveIndex(bundledIndex) {
   const cur = readCurrentLive();
   if (cur && cur.version && (!cur.minShell || cmpVersion(app.getVersion(), cur.minShell) >= 0)) {
-    const idx = path.join(LIVE_DIR(), cur.version, 'index.html');
-    if (fs.existsSync(idx)) { liveState.version = cur.version; return idx; }
+    const base = path.join(LIVE_DIR(), cur.version);
+    const idx = path.join(base, 'index.html');
+    if (LIVE_REQUIRED.every(f => fs.existsSync(path.join(base, f)))) { liveState.version = cur.version; return idx; }
   }
   liveState.version = null;
   return bundledIndex;
@@ -57,6 +61,7 @@ async function checkLive() {
   try {
     const manifest = JSON.parse((await fetchBuf(`${site}/live/manifest.json?t=${Date.now()}`)).toString('utf8'));
     if (!manifest.version || !manifest.files) return;
+    if (!liveComplete(manifest.files)) { console.warn('[live] to\'liq bo\'lmagan to\'plam — o\'tkazib yuborildi'); return; }
     if (manifest.minShell && cmpVersion(app.getVersion(), manifest.minShell) < 0) return; // katta yangilanish kerak
     const cur = readCurrentLive();
     if ((cur && cur.version === manifest.version) || liveState.pending === manifest.version) return;

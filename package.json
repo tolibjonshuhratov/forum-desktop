@@ -1,7 +1,7 @@
 {
   "name": "forum-desktop",
   "productName": "Forum",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Forum — IT hamjamiyati uchun desktop ilova: postlar, chat, premium.",
   "main": "electron/main.js",
   "author": "Forum",

@@ -22,6 +22,28 @@ function walk(dir, base = '') {
   }
   return out;
 }
+// Himoya: app/ to'liq bo'lmasa (masalan, faqat bir nechta fayl yuklangan bo'lsa)
+// buzilgan yangilanish hamma ilovalarga tarqalmasligi uchun build TO'XTATILADI.
+// Netlify bunday holda eski (ishlayotgan) saytni qoldiradi.
+const REQUIRED = ['index.html', 'css/app.css', 'css/v14.css', 'js/core.js', 'js/boot.js', 'js/config.js',
+  'js/chat.js', 'js/feed.js', 'js/gifts.js', 'js/admin.js', 'js/admin-sec.js', 'js/security.js', 'js/richtext.js'];
+const missing = REQUIRED.filter(f => !fs.existsSync(path.join(SRC, f)));
+if (missing.length) {
+  console.error('[live] XATO: app/ papkasi to\'liq emas. Yo\'q fayllar: ' + missing.join(', '));
+  console.error('[live] Butun loyihani (to\'liq zip) qo\'ying va qayta push qiling.');
+  process.exit(1);
+}
+const html = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
+const refs = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"?#]+)"/g)].map(m => m[1]);
+const badRefs = refs.filter(r => !fs.existsSync(path.join(SRC, r)));
+if (badRefs.length) {
+  console.error('[live] XATO: index.html quyidagi fayllarni chaqiradi, lekin ular yo\'q: ' + badRefs.join(', '));
+  process.exit(1);
+}
+if (!fs.existsSync(path.join(SRC, 'vendor', 'twemoji')) || fs.readdirSync(path.join(SRC, 'vendor', 'twemoji')).length < 500) {
+  console.error('[live] XATO: app/vendor/twemoji yo\'q yoki to\'liq emas.');
+  process.exit(1);
+}
 fs.rmSync(OUT, { recursive: true, force: true });
 const files = {};
 const all = crypto.createHash('sha256');

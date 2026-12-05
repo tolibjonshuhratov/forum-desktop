@@ -71,7 +71,15 @@ function giftPattern(sym, n1, n2) {
   ring(n1, 30, 5.2, .5, 0); ring(n2, 44, 4.2, .32, Math.PI / n2);
   return out;
 }
-/* g — katalog sovg'asi; o: { size:'sm'|'md'|'lg'|'xl', iid, up, anim } */
+/* g — katalog sovg'asi; o: { size:'sm'|'md'|'lg'|'xl'|'hero', iid, up, anim, badge }
+   Darajaga qarab effektlar (Telegram sovg'alari uslubida):
+     Oddiy      — yumshoq yorug'lik, sekin "nafas olish"
+     Noyob      — yaltiroq nur o'tadi + uchqunlar
+     Epik       — aylanuvchi nurlar, porlash pulsatsiyasi
+     Afsonaviy  — oltin aylanuvchi hoshiya, aylanib uchuvchi zarralar, golografik yaltirash
+     VIP        — kamalak hoshiya, miltillovchi yulduzlar, aura, hammasi birga
+     Kolleksion — o'z noyob foni + oltin hoshiya */
+const GA_STARS = [[14, 18, 0], [82, 14, .6], [88, 62, 1.2], [10, 70, 1.8], [30, 88, .9], [70, 86, 2.1], [50, 8, 1.5], [24, 44, 2.4], [78, 38, .3]];
 function giftArt(g, o) {
   if (typeof g === 'string') g = giftOf(g);
   if (!g) return '<div class="gift-art ga-md"></div>';
@@ -79,11 +87,25 @@ function giftArt(g, o) {
   const { c, sym } = giftColors(g, o.iid, o.up);
   const rank = o.up ? 5 : TIER_RANK[g.tier] || 0;
   const sz = o.size || 'md';
-  const sparks = o.anim ? `<span class="ga-sparks">${Array.from({ length: rank >= 3 ? 10 : 6 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</span>` : '';
-  return `<div class="gift-art ga-${sz} r${rank}${o.anim ? ' anim' : ''}${o.up ? ' up' : ''}" style="--c1:${c[0]};--c2:${c[1]};--c3:${c[2]}">
-    <svg class="ga-pat" viewBox="0 0 100 100" fill="${c[0]}">${giftPattern(sym, 8, 14)}</svg>
-    ${rank >= 2 ? '<i class="ga-rays"></i>' : ''}<i class="ga-glow"></i>
-    <div class="ga-model">${giftModelHtml(g.model)}</div>${sparks}${o.badge ? `<span class="ga-badge">${o.badge}</span>` : ''}</div>`;
+  const big = sz === 'xl' || sz === 'hero' || sz === 'lg';
+  const nSpark = rank >= 4 ? 14 : rank >= 3 ? 12 : rank >= 2 ? 10 : 8;
+  const sparks = sz === 'sm' ? '' : `<span class="ga-sparks">${Array.from({ length: nSpark }, (_, i) => `<i style="--i:${i};--n:${nSpark}"></i>`).join('')}</span>`;
+  const stars = rank >= 4 || (rank >= 3 && big) ? `<span class="ga-stars">${GA_STARS.map(([x, y, d]) => `<i style="left:${x}%;top:${y}%;--d:${d}s"></i>`).join('')}</span>` : '';
+  const orbit = rank >= 3 && big ? `<span class="ga-orbit">${Array.from({ length: 6 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</span>` : '';
+  return `<div class="gift-art ga-${sz} r${rank} t-${o.up ? 'up' : g.tier}${o.anim ? ' anim' : ''}${o.up ? ' up' : ''}" style="--c1:${c[0]};--c2:${c[1]};--c3:${c[2]}">
+    <svg class="ga-pat" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" fill="${c[0]}">${giftPattern(sym, 8, 14)}</svg>
+    ${rank >= 2 ? '<i class="ga-rays"></i>' : ''}<i class="ga-glow"></i>${stars}${orbit}
+    <div class="ga-model"><div class="ga-bob">${giftModelHtml(g.model)}</div></div>
+    ${rank >= 1 ? '<i class="ga-shine"></i>' : ''}${sparks}${rank >= 3 ? '<i class="ga-ring"></i>' : ''}${o.badge ? `<span class="ga-badge">${o.badge}</span>` : ''}</div>`;
+}
+/* katta tabrik effekti (sotib olinganda / yangilanganda) — darajaga qarab kuchayadi */
+function giftBurstHtml(g, up) {
+  const rank = up ? 5 : TIER_RANK[g.tier] || 0;
+  const n = 16 + rank * 6;
+  const { c } = giftColors(g, null, false);
+  return `<div class="gc-fx r${rank}" style="--c1:${c[0]};--c2:${c[1]}"><i class="gc-flash"></i><i class="gc-wave"></i>${rank >= 2 ? '<i class="gc-wave w2"></i>' : ''}
+    <div class="gc-burst">${Array.from({ length: n }, (_, i) => `<i style="--i:${i};--n:${n};--h:${(i * 47) % 360}"></i>`).join('')}</div>
+    ${rank >= 3 ? `<div class="gc-rain">${Array.from({ length: 16 }, (_, i) => `<i style="--i:${i};left:${(i * 37) % 100}%"></i>`).join('')}</div>` : ''}</div>`;
 }
 function vcHtml(n, cls) { return `<span class="vc-amt ${cls || ''}">${ico('vc')}${fmtNum(n)}</span>`; }
 function tierChip(g, up) {
@@ -147,10 +169,10 @@ function drawShop() {
     const st = g.supply ? GIFT.stock[g.id] : null;
     const left = g.supply ? g.supply - ((st && st.sold) || 0) : null;
     return `<button class="shop-card t-${g.tier}${left === 0 ? ' sold' : ''}" data-gid="${esc(g.id)}">
-      ${giftArt(g, { size: 'md' })}
-      <b>${esc(g.name)}</b><small>${esc(g.sub || GIFT_TIER_MAP[g.tier][1])}</small>
+      ${giftArt(g, { size: 'md', anim: true })}
+      <b>${esc(g.name)}</b><small>${esc(g.supply ? (left === null ? fmtNum(g.supply) + ' dona' : fmtNum(left) + ' / ' + fmtNum(g.supply) + ' qoldi') : (g.sub || GIFT_TIER_MAP[g.tier][1]))}</small>
       <span class="sc-price">${left === 0 ? 'Sotib bo\'lindi' : price ? vcHtml(price) : '<b>Bepul</b>'}</span>
-      ${g.supply ? `<span class="sc-lim">${left === null ? '' : fmtNum(left) + ' / ' + fmtNum(g.supply)}</span>` : ''}</button>`;
+      ${g.supply ? `<span class="sc-ribbon"><span>${left === 0 ? 'Tugadi' : 'Cheklangan'}</span></span>` : g.tier === 'legend' ? '<span class="sc-ribbon gold"><span>Afsonaviy</span></span>' : ''}</button>`;
   }).join('') : emptyHtml('gift', 'Topilmadi', "Boshqa so'z bilan qidiring");
   const more = $('#shopMore');
   if (more) more.innerHTML = L.length > SHOP.shown ? `<button class="btn btn-soft" style="width:100%;margin-top:12px" id="shopMoreBtn">Yana ${L.length - SHOP.shown} ta</button>` : '';
@@ -178,7 +200,7 @@ async function openGiftBuy(g, o) {
   const admin = isAdmin();
   const left = g.supply ? g.supply - ((GIFT.stock[g.id] && GIFT.stock[g.id].sold) || 0) : null;
   const m = openModal(`${modalHead(g.name)}<div class="modal-body gift-buy">
-    <div class="gb-art">${giftArt(g, { size: 'xl', anim: true })}</div>
+    <div class="gb-art">${giftArt(g, { size: 'hero', anim: true })}</div>
     <div class="gb-info"><h2>${esc(g.name)}</h2><div class="gb-tags">${tierChip(g)}<span class="dim">${esc(g.sub || '')}</span>${g.supply ? `<span class="dim">· ${fmtNum(left)} / ${fmtNum(g.supply)} qoldi</span>` : ''}</div>
       ${g.desc ? `<p class="muted">${esc(g.desc)}</p>` : ''}</div>
     <div class="fld"><span>Kimga</span><div class="gb-to" id="gbTo"></div></div>
@@ -206,7 +228,7 @@ async function openGiftBuy(g, o) {
   m.querySelector('#gbOk').onclick = async () => {
     const btn = m.querySelector('#gbOk'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
     const res = await buyGift(g, st.to, m.querySelector('#gbMsg').value.trim(), st.anon, { via: o.via });
-    if (res) { closeModal(); celebrateGift(g, res, st.to); } else { drawTo(); }
+    if (res) { closeModal(); document.querySelectorAll('#modals .shop-modal').forEach(x => closeModal(x.closest('.modal-bg'))); celebrateGift(g, res, st.to); } else { drawTo(); }
   };
   drawTo();
 }
@@ -257,7 +279,7 @@ async function buyGift(g, to, msg, anon, opts) {
 }
 function celebrateGift(g, iid, to) {
   const self = to === S.me.username;
-  const m = openModal(`<div class="gift-celebrate"><div class="gc-burst">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
+  const m = openModal(`<div class="gift-celebrate t-${g.tier}">${giftBurstHtml(g)}
     ${giftArt(g, { size: 'xl', anim: true })}<h2>${self ? "Sovg'a sizniki!" : "Sovg'a yuborildi!"}</h2>
     <p class="muted">${self ? "Uni profilingizda ko'rsatish, fon yoki emoji status qilib qo'yishingiz mumkin." : `${esc((S.users[to] || { name: to }).name)} sovg'angizni chatda ko'radi.`}</p>
     <div class="row gap" style="justify-content:center"><button class="btn btn-soft" data-act="close-modal">Yopish</button>${self ? `<button class="btn btn-primary" data-act="gift-open" data-iid="${esc(iid)}">Sovg'ani ochish</button>` : ''}</div></div>`, 'sm');
@@ -285,7 +307,7 @@ async function openGiftDetail(iid) {
   const conv = x.conv || 0;
   const upgPrice = (GIFT.cfg && GIFT.cfg[g.id] && GIFT.cfg[g.id][3]) || giftUpg(g);
   const m = openModal(`${modalHead(up ? `${g.name} #${x.up.n}` : g.name)}<div class="modal-body gift-detail">
-    <div class="gb-art">${giftArt(g, { size: 'xl', anim: true, iid, up })}</div>
+    <div class="gb-art">${giftArt(g, { size: 'hero', anim: true, iid, up })}</div>
     <h2>${esc(g.name)}${up ? ` <span class="gd-num">#${fmtNum(x.up.n)}</span>` : x.num ? ` <span class="gd-num">№${fmtNum(x.num)}</span>` : ''}</h2>
     <div class="gb-tags" style="justify-content:center">${tierChip(g, up)}${g.supply ? `<span class="dim">${fmtNum(g.supply)} donadan biri</span>` : ''}</div>
     <div class="gd-table">
@@ -375,7 +397,7 @@ async function upgradeGift(x, g, price) {
     });
     closeModal();
     const a = upAttrs(x.id);
-    openModal(`<div class="gift-celebrate"><div class="gc-burst">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>${giftArt(g, { size: 'xl', anim: true, iid: x.id, up: true })}
+    openModal(`<div class="gift-celebrate t-up">${giftBurstHtml(g, true)}${giftArt(g, { size: 'xl', anim: true, iid: x.id, up: true })}
       <h2>${esc(g.name)} #${fmtNum(n)}</h2><p class="muted">Fon: <b>${esc(a.bd.name)}</b> (${a.bd.pct}%) · Naqsh: <b>${esc(a.sym.name)}</b> (${a.sym.pct}%)</p>
       <button class="btn btn-primary" data-act="close-modal">Ajoyib!</button></div>`, 'sm');
   } catch (e) { console.warn(e); toast('Yangilanmadi', e.code === 'novc' ? 'VC yetarli emas' : '', 'err'); }
@@ -404,7 +426,8 @@ function giftMsgHtml(m, mine) {
   const toMe = gm.to === S.me.username;
   const title = gm.transfer ? "Kolleksion sovg'a" : (mine ? (gm.to ? `${esc(uFirst(gm.to))} ga sovg'a` : "Sovg'a") : "Sizga sovg'a!");
   const showAlik = g.id === 'salom' && toMe;
-  return `<div class="gift-msg t-${g.tier}" data-act="gift-open-msg" data-iid="${esc(gm.iid)}">
+  const { c } = giftColors(g, null, false);
+  return `<div class="gift-msg t-${g.tier}" style="--c1:${c[0]};--c2:${c[1]};--c3:${c[2]}" data-act="gift-open-msg" data-iid="${esc(gm.iid)}">
     ${giftArt(g, { size: 'lg', anim: true })}
     <div class="gm-meta"><small>${title}</small><b>${esc(g.name)}</b>${gm.msg ? `<span class="gm-wish">${esc(gm.msg)}</span>` : ''}
       ${toMe && !gm.transfer && g.price ? `<span class="gm-hint">Profilda saqlang yoki ${vcHtml(giftConv(g))} ga almashtiring</span>` : ''}</div>
@@ -430,7 +453,7 @@ async function profileGiftsHtml(username) {
   const total = L.reduce((s, x) => s + (x.price || 0), 0);
   if (!L.length) return emptyHtml('gift', me ? "Sovg'alaringiz shu yerda turadi" : "Hali sovg'a yo'q", me ? "Do'kondan o'zingizga yoki do'stlaringizga sovg'a oling." : "Birinchi bo'lib sovg'a yuboring!", `<button class="btn btn-gold" style="margin-top:14px" data-act="${me ? 'gift-shop' : 'gift-to'}" data-u="${esc(username)}">${ico('gift')}${me ? "Sovg'alar do'koni" : "Sovg'a yuborish"}</button>`);
   return `<div class="pg-head"><span>${L.length} ta sovg'a · ${vcHtml(total)} qiymatida</span><button class="btn btn-gold btn-sm" data-act="${me ? 'gift-shop' : 'gift-to'}" data-u="${esc(username)}">${ico('gift')}${me ? "Do'kon" : "Sovg'a yuborish"}</button></div>
-    <div class="pg-grid">${L.map(x => { const g = giftOf(x.gift); if (!g) return ''; const fromU = !x.anon || me ? S.users[x.from] : null; return `<button class="pg-card ${x.shown ? '' : 'hid'}" data-act="gift-open" data-iid="${esc(x.id)}">${giftArt(g, { size: 'md', iid: x.id, up: !!x.up, badge: x.pinned ? ico('pin') : '' })}<b>${esc(g.name)}${x.up ? ` #${x.up.n}` : ''}</b><small>${fromU ? esc(fromU.name.split(' ')[0]) : (x.anon ? 'Yashirin' : '')}</small>${!x.shown ? `<span class="pg-hid">${ico('lock')}</span>` : ''}</button>`; }).join('')}</div>`;
+    <div class="pg-grid">${L.map(x => { const g = giftOf(x.gift); if (!g) return ''; const fromU = !x.anon || me ? S.users[x.from] : null; return `<button class="pg-card ${x.shown ? '' : 'hid'}" data-act="gift-open" data-iid="${esc(x.id)}">${giftArt(g, { size: 'md', anim: true, iid: x.id, up: !!x.up, badge: x.pinned ? ico('pin') : '' })}<b>${esc(g.name)}${x.up ? ` #${x.up.n}` : ''}</b><small>${fromU ? esc(fromU.name.split(' ')[0]) : (x.anon ? 'Yashirin' : '')}</small>${!x.shown ? `<span class="pg-hid">${ico('lock')}</span>` : ''}</button>`; }).join('')}</div>`;
 }
 act('gift-to', (el) => openGiftShop({ to: el.dataset.u }));
 
