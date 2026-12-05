@@ -60,7 +60,7 @@ jobs:
           npx electron-builder ${{ matrix.target }} --publish never $EXTRA
           # Windows: 32-bit (va Windows 10 ARM) kompyuterlar uchun alohida o'rnatuvchi
           if [ "${{ runner.os }}" = "Windows" ]; then
-            npx electron-builder --win --ia32 --publish never -c.win.artifactName='Forum-Setup_32bit.${ext}'
+            npx electron-builder --win --ia32 --publish never -c.win.artifactName='Forum-Setup_32bit.${ext}' || echo "::warning::32-bit o'rnatuvchi yig'ilmadi — 64-bit versiya baribir chiqadi"
           fi
 
       # Relizni GitHub'ning o'z vositasi bilan yuklaymiz: reliz qo'lda yaratilgan
