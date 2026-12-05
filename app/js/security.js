@@ -254,12 +254,32 @@ function applyRemoteConfig() {
   const a = c.announce || {};
   const dismissed = (() => { try { return localStorage.getItem('forum_ann_hide') === String(a.v || ''); } catch (e) { return false; } })();
   if (a.on && a.text && !dismissed) {
-    if (!an) { an = document.createElement('div'); an.id = 'announceBar'; $('#main').prepend(an); }
-    an.className = 'announce-bar k-' + (['info', 'ok', 'warn', 'danger'].includes(a.kind) ? a.kind : 'info');
-    an.innerHTML = `${ico(a.kind === 'warn' || a.kind === 'danger' ? 'info' : 'bell')}<span>${richInline(String(a.text).slice(0, 400))}</span><button class="icon-btn" id="annX">${ico('close')}</button>`;
-    an.querySelector('#annX').onclick = () => { try { localStorage.setItem('forum_ann_hide', String(a.v || '')); } catch (e) {} an.remove(); document.body.classList.remove('has-ann'); };
+    const kind = ['info', 'ok', 'warn', 'danger'].includes(a.kind) ? a.kind : 'info';
+    const label = { info: "E'lon", ok: 'Yangilik', warn: 'Diqqat', danger: 'Muhim' }[kind];
+    const icon = { info: 'bell', ok: 'sparkles', warn: 'info', danger: 'shield' }[kind];
+    const text = String(a.text).slice(0, 400);
+    const key = kind + '|' + text;
+    if (!an) {
+      an = document.createElement('div'); an.id = 'announceBar'; $('#main').prepend(an);
+      // panel balandligi o'zgarsa (uzun matn, oyna kengligi) — sahifa shunga mos suriladi
+      if (window.ResizeObserver) { an._ro = new ResizeObserver(() => { if (an.isConnected) document.body.style.setProperty('--ann-h', an.offsetHeight + 'px'); }); an._ro.observe(an); }
+    }
+    if (an._key !== key) {
+      an._key = key;
+      an.className = 'k-' + kind;
+      an.innerHTML = `<div class="ann-card"><span class="ann-ico">${ico(icon)}</span><div class="ann-body"><small>${label}</small><span>${richInline(text)}</span></div><button class="ann-x" id="annX" title="Yopish">${ico('close')}</button></div>`;
+      const card = an.querySelector('.ann-card'), sp = an.querySelector('.ann-body span');
+      requestAnimationFrame(() => { if (sp.scrollHeight > sp.clientHeight + 2) card.classList.add('long'); });
+      an.querySelector('.ann-body').onclick = (e) => { if (e.target.closest('a')) return; if (card.classList.contains('long')) card.classList.toggle('open'); };
+      an.querySelector('#annX').onclick = () => {
+        try { localStorage.setItem('forum_ann_hide', String(a.v || '')); } catch (e) {}
+        an.classList.add('leaving');
+        setTimeout(() => { if (an._ro) an._ro.disconnect(); an.remove(); document.body.classList.remove('has-ann'); document.body.style.removeProperty('--ann-h'); }, 240);
+      };
+    }
+    document.body.style.setProperty('--ann-h', (an.offsetHeight || 64) + 'px');
     document.body.classList.add('has-ann');
-  } else { if (an) an.remove(); document.body.classList.remove('has-ann'); }
+  } else { if (an) { if (an._ro) an._ro.disconnect(); an.remove(); } document.body.classList.remove('has-ann'); document.body.style.removeProperty('--ann-h'); }
   // texnik ishlar
   let mt = $('#maintLock');
   const m = c.maintenance || {};

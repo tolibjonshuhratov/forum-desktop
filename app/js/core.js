@@ -446,5 +446,58 @@ new MutationObserver((muts) => {
   });
 }).observe(document.documentElement, { childList: true, subtree: true });
 
+/* Ro'yxatni qayta chizishda o'zgarmagan qatorlarni ALMASHTIRMAYMIZ (eski DOM qoladi).
+   Shunda ism effektlari, animatsiyalar va rasmlar "qayta yuklangandek" boshidan boshlanmaydi. */
+function patchHtml(box, html) {
+  if (!box) return;
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  const next = [...tpl.content.children];
+  const pool = new Map();
+  for (const old of [...box.children]) {
+    const k = old._src;
+    if (!k) continue;
+    if (!pool.has(k)) pool.set(k, []);
+    pool.get(k).push(old);
+  }
+  const out = next.map(n => {
+    const src = n.outerHTML;
+    const same = pool.get(src);
+    if (same && same.length) return same.shift();
+    n._src = src;
+    return n;
+  });
+  // keraksiz eski qatorlarni olib tashlash, keyin tartib bo'yicha joylash (faqat kerakli joyda ko'chiriladi)
+  const keep = new Set(out);
+  for (const old of [...box.childNodes]) if (!keep.has(old)) old.remove();
+  out.forEach((n, i) => { if (box.children[i] !== n) box.insertBefore(n, box.children[i] || null); });
+}
+
+/* Cheksiz CSS animatsiyalarni (ism effekti, emoji, avatar halqasi, sovg'a effektlari, "yozmoqda" nuqtalari)
+   bitta umumiy vaqt chizig'iga bog'laymiz: element qayta chizilsa ham animatsiya uzilmaydi,
+   to'xtagan joyidan silliq davom etadi. */
+(function () {
+  if (!document.getAnimations || typeof CSSAnimation === 'undefined') return;
+  let raf = 0;
+  const sync = () => {
+    raf = 0;
+    for (const a of document.getAnimations()) {
+      if (a._fsync || !(a instanceof CSSAnimation)) continue;
+      try {
+        if (a.playState === 'paused') continue;
+        const t = a.effect && a.effect.getTiming();
+        a._fsync = 1;
+        if (!t || t.iterations !== Infinity) continue;
+        // faqat endigina boshlangan animatsiyalar bog'lanadi (allaqachon ketayotganlari sakramasin)
+        if (a.currentTime != null && a.currentTime > 150) continue;
+        a.startTime = 0;
+      } catch (e) {}
+    }
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(sync); };
+  new MutationObserver(kick).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  kick();
+})();
+
 function updateOnline() { $('#offline').classList.toggle('hidden', navigator.onLine); }
 addEventListener('online', updateOnline); addEventListener('offline', updateOnline);

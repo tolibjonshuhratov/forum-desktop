@@ -125,13 +125,16 @@ async function renderChatRows() {
   const f = CHAT.filter;
   let rows = CHAT.rows;
   if (f) rows = rows.filter(r => rowTitle(r).toLowerCase().includes(f) || (r.type === 'dm' && r.id.includes(f)));
+  let tyExp = 0;
   let html = (!f && typeof forumRowHtml === 'function' ? forumRowHtml() : '') + rows.map(r => {
     const on = CHAT.active && CHAT.active.id === r.id && CHAT.active.type === r.type;
     const mineLast = r.c.lastFrom === S.me.username;
     let typing = '';
     if (r.c.typing) {
-      const t = Object.entries(r.c.typing).filter(([u, ts]) => u !== S.me.username && ts && now() - ts < 4000).map(([u]) => u);
-      if (t.length) typing = r.type === 'dm' ? 'yozmoqda…' : `${(S.users[t[0]] || { name: t[0] }).name.split(' ')[0]} yozmoqda…`;
+      const live = Object.entries(r.c.typing).filter(([u, ts]) => u !== S.me.username && ts && now() - ts < TYPING_TTL);
+      const t = live.map(([u]) => u);
+      live.forEach(([, ts]) => { const e = ts + TYPING_TTL; if (!tyExp || e < tyExp) tyExp = e; });
+      if (t.length) typing = r.type === 'dm' ? 'yozmoqda' : `${(S.users[t[0]] || { name: t[0] }).name.split(' ')[0]} yozmoqda`;
     }
     const seen = r.type === 'dm' && mineLast && r.c.seen && r.c.seen[r.id] >= (r.c.lastTs || 0);
     const who = r.type === 'group' && r.c.lastFrom && !mineLast ? `<b class="who">${esc((S.users[r.c.lastFrom] || { name: r.c.lastFrom }).name.split(' ')[0])}:</b> ` : '';
@@ -141,7 +144,7 @@ async function renderChatRows() {
     return `<div class="crow ${on ? 'on' : ''} ${muted ? 'muted' : ''}" data-act="open-chat" data-t="${r.type}" data-u="${esc(r.id)}">
       ${av}
       <div class="meta"><div class="top">${nm}${muted ? ico('bellOff', 'mute-i') : ''}<span class="when">${r.c.lastTs ? (now() - r.c.lastTs < 86400000 ? fmtTime(r.c.lastTs) : fmtDate(r.c.lastTs)) : ''}</span></div>
-        <div class="last">${mineLast && !typing ? ico(seen ? 'checks' : 'check', 'tk' + (seen ? '' : ' unseen')) : ''}${typing ? `<span class="typing">${esc(typing)}</span>` : `<span>${who}${esc(r.c.lastMessage || (r.type === 'group' ? 'Guruh yaratildi' : 'Suhbat boshlandi'))}</span>`}
+        <div class="last">${mineLast && !typing ? ico(seen ? 'checks' : 'check', 'tk' + (seen ? '' : ' unseen')) : ''}${typing ? `<span class="typing"><span class="typing-dots"><i></i><i></i><i></i></span>${esc(typing)}</span>` : `<span>${who}${esc(r.c.lastMessage || (r.type === 'group' ? 'Guruh yaratildi' : 'Suhbat boshlandi'))}</span>`}
         ${r.unread && !on ? `<span class="badge">${r.unread > 99 ? '99+' : r.unread}</span>` : ''}</div></div></div>`;
   }).join('');
   if (f) {
@@ -165,7 +168,10 @@ async function renderChatRows() {
     } catch (e) {}
   }
   if (!html) html = `<div class="empty" style="padding:40px 10px">${ico('chat')}<h3>${f ? 'Topilmadi' : "Suhbatlar yo'q"}</h3><p>${f ? '' : "Biror profilga kirib “Xabar” tugmasini bosing yoki guruh oching."}</p></div>`;
-  box.innerHTML = html;
+  patchHtml(box, html);
+  // "yozmoqda" muddati tugaganda ro'yxat o'zi yangilanadi (yangi xabar kelmasa ham)
+  clearTimeout(CHAT.rowTyT);
+  if (tyExp) CHAT.rowTyT = setTimeout(renderChatRows, Math.max(300, tyExp - now() + 60));
 }
 act('open-chat', (el) => { const t = el.dataset.t || 'dm'; if (S.tab !== 'messages') go('messages', { type: t, id: el.dataset.u }); else openChat(t, el.dataset.u); });
 act('dm', (el) => go('messages', { type: 'dm', id: el.dataset.u }));
@@ -261,7 +267,7 @@ async function openChat(type, id, force) {
     }
     renderPinBar(); renderChatStatus();
   }, () => {});
-  CHAT.statusTimer = setInterval(renderChatStatus, 1500);
+  CHAT.statusTimer = setInterval(renderChatStatus, 1000);
   subscribeMessages();
 }
 function bindComposer() {
@@ -330,20 +336,29 @@ function markSeen() {
     activeRef().update({ ['unread.' + S.me.username]: 0 }).catch(() => {});
   }
 }
+const TYPING_TTL = 5500; // "yozmoqda" shuncha vaqt ko'rinib turadi (tarmoq kechikishida miltillamasligi uchun)
+/* Holat qatori faqat matn o'zgarganda yangilanadi — "yozmoqda" nuqtalari uzluksiz, silliq aylanadi */
+function setChatStatus(el, html, on) {
+  const cls = 'st' + (on ? ' on' : '');
+  if (el._h === html && el.className === cls) return;
+  const was = el._h;
+  el._h = html; el.className = cls; el.innerHTML = html;
+  if (was !== undefined && el.animate) el.animate([{ opacity: 0, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
+}
 function renderChatStatus() {
   const el = $('#chatSt'); if (!el || !CHAT.active) return;
+  const dots = '<span class="typing-dots"><i></i><i></i><i></i></span>';
   if (CHAT.active.type === 'group') {
-    const g = CHAT.doc;
-    const t = Object.entries(g.typing || {}).filter(([u, ts]) => u !== S.me.username && ts && now() - ts < 3500).map(([u]) => (S.users[u] || { name: u }).name.split(' ')[0]);
-    if (t.length) { el.innerHTML = `<span class="typing-dots"><i></i><i></i><i></i></span>${esc(t.slice(0, 2).join(', '))} yozmoqda`; el.className = 'st on'; }
-    else { el.textContent = `${(g.members || []).length} a'zo`; el.className = 'st'; }
+    const g = CHAT.doc || {};
+    const t = Object.entries(g.typing || {}).filter(([u, ts]) => u !== S.me.username && ts && now() - ts < TYPING_TTL).map(([u]) => (S.users[u] || { name: u }).name.split(' ')[0]);
+    if (t.length) setChatStatus(el, `${dots}${esc(t.slice(0, 2).join(', '))}${t.length > 2 ? ` va yana ${t.length - 2}` : ''} yozmoqda`, true);
+    else setChatStatus(el, esc(`${(g.members || []).length} a'zo`), false);
     return;
   }
   const o = CHAT.other;
-  if (o.typing && now() - o.typing < 3500) { el.innerHTML = '<span class="typing-dots"><i></i><i></i><i></i></span>yozmoqda'; el.className = 'st on'; return; }
+  if (o.typing && now() - o.typing < TYPING_TTL) return setChatStatus(el, `${dots}yozmoqda`, true);
   const online = o.online && now() - o.ts < 45000;
-  el.className = 'st' + (online ? ' on' : '');
-  el.textContent = online ? 'onlayn' : lastSeenText(o.ts);
+  setChatStatus(el, esc(online ? 'onlayn' : lastSeenText(o.ts)), online);
 }
 function lastSeenText(ts) {
   if (!ts) return 'yaqinda faol edi';
@@ -409,7 +424,9 @@ function renderMessages(newIds, hasMore) {
     const grpEnd = !next || next.from !== m.from || next.ts - m.ts > 300000 || next.type === 'system' || new Date(next.ts).toDateString() !== day;
     html += msgHtml(m, { grpStart, grpEnd, isNew: newIds.has(m.id), isGroup });
   });
-  box.innerHTML = html;
+  // o'zgarmagan xabarlar joyida qoladi: rasm/video qayta yuklanmaydi, effektlar uzilmaydi
+  if (box.querySelector('.chat-empty')) box.innerHTML = '';
+  patchHtml(box, html);
   bindVoicePlayers(box);
 }
 function msgHtml(m, o) {
