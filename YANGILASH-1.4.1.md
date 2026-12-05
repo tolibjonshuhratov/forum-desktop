@@ -54,3 +54,10 @@ Bu reliz ilovaga himoya qo'shadi: kelajakda chala yangilanish chiqsa ham, ilova 
 - Chatdagi sovg'a xabari chiroyli kartochkaga aylandi.
 - Sariq e'lon paneli endi to'g'ri joyda chiqadi.
 - Himoya: chala fayllar push qilinsa, sayt eski (ishlayotgan) versiyani qoldiradi va ilovalar buzilmaydi.
+
+## Windows: "This app can't run on your PC"
+Bu xato 32-bit Windows yoki ARM protsessorli kompyuterda 64-bit versiya ochilganda chiqadi.
+v1.4.1 relizidan boshlab GitHub ikkita Windows fayli yig'adi:
+- `Forum-Setup.exe` — oddiy (64-bit) kompyuterlar uchun;
+- `Forum-Setup_32bit.exe` — 32-bit va ARM kompyuterlar uchun.
+Sayt kompyuterni o'zi aniqlab, kerakli faylni beradi.

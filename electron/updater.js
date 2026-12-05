@@ -126,10 +126,16 @@ async function checkShell(manual) {
     const res = await net.fetch(`https://api.github.com/repos/${repo}/releases?per_page=10`, { headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'Forum-Desktop' } });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const list = await res.json();
-    const want = IS_MAC ? /\.dmg$/i : /\.exe$/i;
+    // Windows: 32-bit ilova 32-bit o'rnatuvchini, 64-bit ilova oddiy (64-bit) o'rnatuvchini oladi
+    const pick = (assets) => {
+      if (IS_MAC) return assets.find(a => /\.dmg$/i.test(a.name));
+      const exes = assets.filter(a => /\.exe$/i.test(a.name) && !/uninstall/i.test(a.name));
+      const is32 = (a) => /32bit|ia32|x86/i.test(a.name);
+      return process.arch === 'ia32' ? (exes.find(is32) || null) : (exes.find(a => !is32(a)) || exes[0]);
+    };
     // fayli bor eng yangi reliz (fayli hali yuklanmagan relizlar o'tkazib yuboriladi)
     const rel = list.filter(r => !r.draft && !r.prerelease)
-      .map(r => ({ r, a: (r.assets || []).find(a => want.test(a.name)) }))
+      .map(r => ({ r, a: pick(r.assets || []) }))
       .filter(x => x.a)
       .sort((x, y) => cmpVersion(y.r.tag_name, x.r.tag_name))[0];
     if (!rel || cmpVersion(rel.r.tag_name, app.getVersion()) <= 0) {

@@ -58,6 +58,10 @@ jobs:
           EXTRA=""
           if [ "${{ runner.os }}" = "macOS" ] && [ -n "$APPLE_ID" ] && [ -n "$CSC_LINK" ]; then EXTRA="-c.mac.notarize=true"; fi
           npx electron-builder ${{ matrix.target }} --publish never $EXTRA
+          # Windows: 32-bit (va Windows 10 ARM) kompyuterlar uchun alohida o'rnatuvchi
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            npx electron-builder --win --ia32 --publish never -c.win.artifactName='Forum-Setup_32bit.${ext}'
+          fi
 
       # Relizni GitHub'ning o'z vositasi bilan yuklaymiz: reliz qo'lda yaratilgan
       # bo'lsa ham, bo'lmasa ham ishlaydi (ikkinchi marta yuklasa — almashtiradi).
@@ -73,7 +77,8 @@ jobs:
             gh release create "$TAG" --title "Forum ${TAG#v}" --notes "Forum ${TAG#v}" && break
             sleep 5
           done
-          gh release upload "$TAG" ${{ matrix.files }} --clobber
+          # tartib muhim: avval asosiy (64-bit) fayl yuklanadi — eski ilovalar birinchi .exe ni oladi
+          for f in $(ls ${{ matrix.files }} | LC_ALL=C sort); do gh release upload "$TAG" "$f" --clobber; done
 
       - name: Artifact sifatida saqlash
         uses: actions/upload-artifact@v4

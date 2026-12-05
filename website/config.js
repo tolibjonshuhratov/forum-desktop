@@ -4,5 +4,6 @@
 window.FORUM_SITE = {
   GITHUB_REPO: 'tolibjonshuhratov/forum-desktop',
   WIN_FILE: 'Forum-Setup.exe',
+  WIN32_FILE: 'Forum-Setup_32bit.exe',
   MAC_FILE: 'Forum-mac.dmg'
 };
