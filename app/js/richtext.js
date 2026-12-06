@@ -89,13 +89,15 @@ async function validateMentions(root) {
   const names = [...new Set(els.map(e => e.dataset.mu))];
   await Promise.all(names.map(async n => {
     if (MENTION_OK.has(n)) return;
-    if (S.users[n]) { MENTION_OK.set(n, true); return; }
-    try { const s = await db.collection('users').doc(n).get(); MENTION_OK.set(n, s.exists); if (s.exists) cacheUser(s.data()); }
+    if (S.users[n]) { MENTION_OK.set(n, n); return; }
+    // asl kalit yoki o'zgartirilgan @handle — ikkalasi ham topiladi
+    try { const u = await getUser(n); MENTION_OK.set(n, u ? u.username : false); }
     catch (e) { MENTION_OK.set(n, false); }
   }));
   els.forEach(e => {
     e.dataset.checked = '1';
-    if (MENTION_OK.get(e.dataset.mu)) { e.classList.add('ok'); e.dataset.act = 'user'; e.dataset.u = e.dataset.mu; }
+    const key = MENTION_OK.get(e.dataset.mu);
+    if (key) { e.classList.add('ok'); e.dataset.act = 'user'; e.dataset.u = key; }
   });
 }
 

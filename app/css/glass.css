@@ -1,0 +1,189 @@
+/* =====================================================================
+   Forum — "Liquid Glass" dizayn qatlami
+   Butun ilova: shaffof shisha yuzalar va xira (blur) panellar. Rangli fon yo'q — faqat qora / oq.
+   Faqat body.glass bo'lsa ishlaydi (Sozlamalar → Shisha dizayn bilan o'chiriladi).
+   Og'ir effekt (backdrop-filter) faqat panellar va ochiladigan oynalarda —
+   har bir postda emas, shuning uchun ilova sekinlashmaydi.
+   ===================================================================== */
+
+/* ---------- ranglar: faqat qora (yoki oq) + blur, hech qanday rangli fon yo'q ---------- */
+body.glass.theme-dark{
+  --bg:#000;
+  --card:rgba(255,255,255,.045); --card2:rgba(255,255,255,.07); --hover:rgba(255,255,255,.085);
+  --line:rgba(255,255,255,.085); --line2:rgba(255,255,255,.15);
+  --soft:rgba(255,255,255,.07); --soft2:rgba(255,255,255,.12);
+  --g-panel:rgba(10,10,11,.6); --g-pop:rgba(18,18,20,.74); --g-solid:#121214;
+  --g-bd:rgba(255,255,255,.11); --g-hi:rgba(255,255,255,.14); --g-hi2:rgba(255,255,255,.05);
+  --g-shadow:0 30px 80px -24px rgba(0,0,0,.8), 0 8px 24px -12px rgba(0,0,0,.6);
+  --glass:rgba(18,18,20,.74);
+}
+body.glass.theme-light{
+  --bg:#fff;
+  --card:rgba(0,0,0,.025); --card2:rgba(0,0,0,.04); --hover:rgba(0,0,0,.055);
+  --line:rgba(0,0,0,.08); --line2:rgba(0,0,0,.14);
+  --soft:rgba(0,0,0,.05); --soft2:rgba(0,0,0,.09);
+  --g-panel:rgba(255,255,255,.7); --g-pop:rgba(255,255,255,.8); --g-solid:#fff;
+  --g-bd:rgba(0,0,0,.08); --g-hi:rgba(255,255,255,.9); --g-hi2:rgba(255,255,255,.5);
+  --g-shadow:0 30px 70px -28px rgba(0,0,0,.28), 0 8px 22px -14px rgba(0,0,0,.18);
+  --glass:rgba(255,255,255,.82);
+}
+
+body.glass{ background:var(--bg); }
+/* ilova fon qatlamlari ustida turadi (oynalar, menyular o'z z-index'ida qoladi) */
+body.glass #app, body.glass #auth{ z-index:1; }
+
+/* ---------- shisha: umumiy yuzalar ---------- */
+body.glass #titlebar{ background:transparent; }
+body.glass #rail{
+  background:var(--g-panel); border-right:1px solid var(--g-bd);
+  backdrop-filter:blur(26px) saturate(180%); -webkit-backdrop-filter:blur(26px) saturate(180%);
+  box-shadow:inset -1px 0 0 var(--g-hi2);
+}
+body.glass #aside{
+  background:linear-gradient(180deg, var(--g-hi2), transparent 30%), var(--g-panel); border-left:1px solid var(--g-bd);
+  backdrop-filter:blur(26px) saturate(180%); -webkit-backdrop-filter:blur(26px) saturate(180%);
+}
+body.glass .vhead{ background:transparent; }
+body.glass .vhead::before{
+  content:''; position:absolute; inset:0 -24px -6px; z-index:-1; pointer-events:none;
+  background:color-mix(in srgb, var(--bg) 42%, transparent);
+  backdrop-filter:blur(20px) saturate(170%); -webkit-backdrop-filter:blur(20px) saturate(170%);
+  -webkit-mask-image:linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent), linear-gradient(#000 70%, transparent);
+  -webkit-mask-composite:source-in; mask-composite:intersect;
+  mask-image:linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent), linear-gradient(#000 70%, transparent);
+}
+body.glass #announceBar{ background:transparent; }
+
+/* shisha kartochka (blur'siz — yengil) */
+body.glass .aside-box, body.glass .set-group, body.glass .auth-card, body.glass .composer-card,
+body.glass .ucard, body.glass .complete-card, body.glass .chat-empty .big-ico{
+  background:linear-gradient(180deg, var(--g-hi2), transparent 60%), var(--card);
+  border:1px solid var(--g-bd); box-shadow:inset 0 1px 0 var(--g-hi2);
+}
+body.glass .aside-box{ border-radius:20px; }
+#aside > *{ flex-shrink:0; }
+body.glass .ucard{ border-radius:18px; margin:0 0 8px; }
+body.glass .modal .ucard{ margin:0 0 6px; }
+body.glass .composer-card{ border-radius:20px; padding:16px 16px; margin:4px 0 10px; }
+body.glass .auth-card{
+  background:linear-gradient(180deg, var(--g-hi2), transparent 50%), var(--g-pop);
+  backdrop-filter:blur(30px) saturate(180%); -webkit-backdrop-filter:blur(30px) saturate(180%);
+  box-shadow:var(--g-shadow), inset 0 1px 0 var(--g-hi);
+}
+body.glass .aside-search, body.glass .search-big{
+  background:linear-gradient(180deg, var(--g-hi2), transparent), var(--card2); border:1px solid var(--g-bd);
+  box-shadow:inset 0 1px 0 var(--g-hi2);
+}
+
+/* postlar: chiziq o'rniga yumshoq shisha ajratgich, ustiga kelganda ko'tariladi */
+body.glass .post{ transition:background .2s, box-shadow .2s, border-radius .2s; }
+body.glass .post.clickable:hover{ border-radius:18px; border-bottom-color:transparent; background:linear-gradient(180deg, var(--g-hi2), transparent 70%), var(--card); box-shadow:inset 0 0 0 1px var(--line); }
+
+/* ---------- ochiladigan oynalar (modal, menyu, toast...) — kuchli shisha ---------- */
+body.glass .modal, body.glass .emoji-pop, body.glass .menu-pop, body.glass .msg-tools, body.glass .mention-pop,
+body.glass .toast, body.glass [data-tip]:hover::after{
+  background:linear-gradient(180deg, var(--g-hi2), transparent 40%), var(--g-pop);
+  border:1px solid var(--g-bd);
+  backdrop-filter:blur(34px) saturate(190%); -webkit-backdrop-filter:blur(34px) saturate(190%);
+  box-shadow:var(--g-shadow), inset 0 1px 0 var(--g-hi);
+}
+body.glass .modal{ border-radius:26px; }
+body.glass .modal-head, body.glass .modal-foot{ background:color-mix(in srgb, var(--g-solid) 70%, transparent); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); border-color:var(--line); }
+body.glass .modal-bg{ background:rgba(4,5,10,.42); backdrop-filter:blur(10px) saturate(120%); -webkit-backdrop-filter:blur(10px) saturate(120%); }
+body.glass.theme-light .modal-bg{ background:rgba(0,0,0,.18); }
+body.glass .sec-lock{ background:color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter:blur(30px); -webkit-backdrop-filter:blur(30px); }
+body.glass #splash{ background:var(--bg); }
+
+/* ---------- tugma va maydonlar ---------- */
+body.glass .btn-soft, body.glass .btn-ghost{
+  background:linear-gradient(180deg, var(--g-hi2), transparent), var(--card2); border:1px solid var(--g-bd);
+  box-shadow:inset 0 1px 0 var(--g-hi2);
+}
+body.glass .btn-soft:hover:not(:disabled), body.glass .btn-ghost:hover:not(:disabled){ background:linear-gradient(180deg, var(--g-hi2), transparent), var(--hover); }
+body.glass .btn-primary{ position:relative; overflow:hidden; box-shadow:0 8px 24px -10px color-mix(in srgb, var(--accent) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.35); }
+body.glass .btn-primary::after{
+  content:''; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+  background:linear-gradient(180deg, rgba(255,255,255,.22), transparent 55%);
+}
+body.glass.theme-dark .btn-primary::after{ background:linear-gradient(180deg, rgba(255,255,255,.55), transparent 60%); opacity:.35; }
+body.glass .fld input, body.glass .fld textarea, body.glass .fld select, body.glass .inp{
+  background:var(--card2); border-color:var(--g-bd); box-shadow:inset 0 1px 2px rgba(0,0,0,.12);
+}
+body.glass .fld input:focus, body.glass .fld textarea:focus, body.glass .fld select:focus, body.glass .inp:focus{
+  border-color:color-mix(in srgb, var(--blue) 55%, var(--g-bd)); box-shadow:0 0 0 4px color-mix(in srgb, var(--blue) 18%, transparent);
+}
+body.glass select option{ background:var(--g-solid); color:var(--text); }
+body.glass .seg, body.glass .auth-tabs{ background:var(--card); border:1px solid var(--g-bd); }
+body.glass .seg button.on, body.glass .auth-tab-ind{
+  background:linear-gradient(180deg, var(--g-hi), var(--g-hi2)), var(--card2);
+  box-shadow:0 4px 14px -6px rgba(0,0,0,.45), inset 0 1px 0 var(--g-hi);
+}
+body.glass.theme-dark .seg button.on, body.glass.theme-dark .auth-tab-ind{ background:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.07)); }
+body.glass .chip{ background:var(--card2); border-color:var(--g-bd); }
+body.glass .set-row .s-ico{ background:linear-gradient(180deg, var(--g-hi2), transparent), var(--card2); box-shadow:inset 0 0 0 1px var(--line); }
+
+/* ---------- rail (chap menyu) ---------- */
+body.glass .rail-btn:hover{ background:var(--hover); }
+body.glass .rail-btn.on{ background:linear-gradient(180deg, var(--g-hi), var(--g-hi2)); box-shadow:inset 0 0 0 1px var(--g-bd), 0 6px 18px -10px rgba(0,0,0,.6); }
+body.glass.theme-dark .rail-btn.on{ background:linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04)); }
+body.glass .rail-btn.on::before{ display:none; }
+body.glass .rail-compose{ background:linear-gradient(180deg, var(--g-hi), var(--g-hi2)), var(--card2); border:1px solid var(--g-bd); box-shadow:inset 0 1px 0 var(--g-hi); }
+body.glass .rail-btn .dot, body.glass .rail-btn .cnt{ box-shadow:0 0 0 2.5px color-mix(in srgb, var(--bg) 70%, transparent); }
+
+/* ---------- xabarlar ---------- */
+body.glass .chat-head{
+  background:linear-gradient(180deg, color-mix(in srgb, var(--bg) 40%, transparent), transparent);
+}
+body.glass .chat-input{ background:transparent; }
+body.glass .crow.on{ background:linear-gradient(180deg, var(--g-hi2), transparent), var(--card2); box-shadow:inset 0 0 0 1px var(--g-bd); }
+body.glass .pin-bar{ background:var(--card); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); }
+
+/* ---------- IT soha belgilari (o'zimizning SVG) ---------- */
+.fi{
+  display:inline-grid; place-items:center; width:1.55em; height:1.55em; border-radius:.5em; flex-shrink:0; vertical-align:middle;
+  color:#fff; background:linear-gradient(140deg, var(--fa), var(--fb));
+  box-shadow:0 3px 10px -4px var(--fb), inset 0 1px 0 rgba(255,255,255,.4), inset 0 -1px 0 rgba(0,0,0,.15);
+  position:relative; overflow:hidden;
+}
+.fi svg{ width:66%; height:66%; position:relative; z-index:1; }
+.field-filter button .fi{ width:1.45em; height:1.45em; margin-right:6px; }
+.field-chip .fe .fi{ width:30px; height:30px; border-radius:10px; }
+.chip-field{ gap:6px; padding-left:4px; }
+.chip-field .fi{ width:18px; height:18px; border-radius:6px; }
+.sec-title .fi{ margin-right:2px; }
+svg.medal{ width:1.5em; height:1.5em; display:inline-block; vertical-align:middle; filter:drop-shadow(0 2px 4px rgba(0,0,0,.3)); }
+.rk svg.medal{ width:26px; height:26px; }
+.prize svg.medal{ width:34px; height:34px; }
+.big-ico-glow{ color:var(--text); }
+.big-ico-glow .ico{ width:40px !important; height:40px !important; animation:waveHand 2.4s ease-in-out infinite; transform-origin:70% 80%; }
+@keyframes waveHand{ 0%, 60%, 100%{ transform:rotate(0); } 10%, 30%{ transform:rotate(14deg); } 20%, 40%{ transform:rotate(-8deg); } }
+
+/* ---------- username maydoni ---------- */
+.inp-at{ display:flex; align-items:center; height:46px; border-radius:12px; background:var(--card2); border:1px solid var(--line); padding:0 0 0 14px; transition:border .15s, box-shadow .15s; }
+body.glass .inp-at{ border-color:var(--g-bd); }
+.inp-at b{ color:var(--muted); font-weight:600; margin-right:2px; }
+.fld .inp-at input{ height:44px; border:0 !important; background:transparent !important; box-shadow:none !important; padding-left:0; }
+.inp-at:focus-within{ border-color:var(--muted); box-shadow:0 0 0 4px var(--soft); }
+.fld-hint{ display:block; font-size:.8em; color:var(--muted); margin-top:6px; min-height:1.2em; transition:color .15s; }
+.fld-hint.ok{ color:var(--green); }
+.fld-hint.bad{ color:var(--danger); }
+.fld-hint.ok::before{ content:'✓ '; font-weight:700; }
+.fld-hint.bad::before{ content:'✕ '; font-weight:700; }
+.at-wrap.inp-ok, .inp-at.inp-ok{ border-color:color-mix(in srgb, var(--green) 60%, transparent) !important; }
+.inp-bad, .fld input.inp-bad{ border-color:var(--danger) !important; box-shadow:0 0 0 4px color-mix(in srgb, var(--danger) 16%, transparent) !important; }
+
+/* ---------- yangilanish oynalari ---------- */
+.upd-sheet .upd-ico{ width:84px; height:84px; border-radius:26px; display:flex; align-items:center; justify-content:center; margin:0 auto; color:#fff;
+  background:linear-gradient(140deg,#8f6bff,#3d8bff); box-shadow:0 14px 40px -12px #8f6bff, inset 0 1px 0 rgba(255,255,255,.4); }
+.upd-sheet .upd-ico .ico{ width:40px; height:40px; }
+.upd-installing{ position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--bg) 70%, transparent);
+  backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); animation:fadeIn .3s ease; -webkit-app-region:drag; }
+.upd-installing .ui-card{ text-align:center; padding:30px 34px; border-radius:26px; max-width:380px; background:var(--g-pop, var(--card)); border:1px solid var(--g-bd, var(--line)); box-shadow:var(--g-shadow, var(--shadow)); }
+.upd-installing img{ width:72px; height:72px; border-radius:20px; margin:0 auto 16px; animation:splashPulse 1.6s ease-in-out infinite; }
+.upd-installing h3{ font-size:1.15em; } .upd-installing p{ color:var(--muted); font-size:.92em; margin:6px 0 18px; }
+.upd-installing .splash-bar{ margin:0 auto; }
+
+/* ---------- harakat kamaytirilsa ---------- */
+@media (prefers-reduced-motion: reduce){
+  .big-ico-glow .ico{ animation:none; }
+}

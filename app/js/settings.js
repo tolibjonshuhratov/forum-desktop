@@ -20,6 +20,7 @@ async function renderSettings(view) {
     <div class="set-group"><h4>Ko'rinish</h4>
       <div class="set-row"><div class="s-ico">${ico('moon')}</div><div class="s-txt"><b>Mavzu</b><span>Qorong'i, yorug' yoki tizimga moslashuvchi</span></div>${seg('theme', [['dark', "Qorong'i", 'moon'], ['light', "Yorug'", 'sun'], ['system', 'Tizim', 'monitor']], p.theme)}</div>
       <div class="set-row"><div class="s-ico">${ico('type')}</div><div class="s-txt"><b>Matn o'lchami</b><span>Butun ilova bo'ylab</span></div>${seg('fsize', [['sm', 'Kichik'], ['md', "O'rta"], ['lg', 'Katta']], p.fsize)}</div>
+      <div class="set-row"><div class="s-ico">${ico('layers')}</div><div class="s-txt"><b>Shisha dizayn (Liquid Glass)</b><span>Shaffof, xira (blur) panellar va jonli fon. Kompyuter sekin bo'lsa — o'chiring</span></div>${sw(p.glass !== false, 'pref-sw', 'glass')}</div>
       <div class="set-row click" data-act="nav" data-tab="premium"><div class="s-ico">${ico('palette')}</div><div class="s-txt"><b>Profil foni va effektlar</b><span>Emoji status, fon, ism effekti, avatar halqasi</span></div>${ico('chevR')}</div>
     </div>
     <div class="set-group"><h4>Bildirishnomalar</h4>
@@ -36,7 +37,7 @@ async function renderSettings(view) {
       <div class="set-row"><div class="s-ico">${ico('download')}</div><div class="s-txt"><b>Versiya ${esc(info.version)}</b><span id="updTxt">${updateRowText(S.update)}</span></div><button class="btn btn-soft btn-sm" id="updBtn" data-act="check-update">Tekshirish</button></div>
     </div>` : ''}
     <div class="set-group"><h4>Akkaunt</h4>
-      <div class="set-row click" data-act="edit-profile"><div class="s-ico">${ico('user')}</div><div class="s-txt"><b>Profilni tahrirlash</b><span>@${esc(S.me.username)} · ${esc(S.me.id || '')}</span></div>${ico('chevR')}</div>
+      <div class="set-row click" data-act="edit-profile"><div class="s-ico">${ico('user')}</div><div class="s-txt"><b>Profilni tahrirlash</b><span>@${esc(handleOf(S.me))} · ${esc(S.me.id || '')}</span></div>${ico('chevR')}</div>
       <div class="set-row click" data-act="devices"><div class="s-ico">${ico('devices')}</div><div class="s-txt"><b>Qurilmalar</b><span>Akkauntingiz qaysi qurilmalarda ochiq — begonasini chiqaring</span></div>${ico('chevR')}</div>
       <div class="set-row click" data-act="change-pass"><div class="s-ico">${ico('lock')}</div><div class="s-txt"><b>Parolni o'zgartirish</b><span>Joriy parolingiz kerak bo'ladi</span></div>${ico('chevR')}</div>
       <div class="set-row click" data-act="support"><div class="s-ico">${ico('help')}</div><div class="s-txt"><b>Yordam markazi</b><span>Muammo, blok, taklif — administratorga murojaat</span></div>${ico('chevR')}</div>

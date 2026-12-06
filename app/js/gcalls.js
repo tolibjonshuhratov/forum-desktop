@@ -315,7 +315,7 @@ act('gc-invite', async () => {
   const g = GC.g; if (!g) return;
   const inCall = new Set(gcParts(GC.live).map(([u]) => u));
   const u = await openPeoplePicker({ title: 'Chatga taklif qilish', multi: false, pool: (g.members || []).filter(x => !inCall.has(x)) });
-  if (u) { await pushMessage({ type: 'text', content: `@${u}, “${g.name}” guruhidagi ovozli chatga qo'shiling!` }, 'Ovozli chatga taklif', { type: 'group', id: g.id }); toast('Taklif yuborildi', '', 'ok'); }
+  if (u) { await pushMessage({ type: 'text', content: `@${handleOf(u)}, “${g.name}” guruhidagi ovozli chatga qo'shiling!` }, 'Ovozli chatga taklif', { type: 'group', id: g.id }); toast('Taklif yuborildi', '', 'ok'); }
 });
 
 /* ---------------- gapirayotganni aniqlash ---------------- */

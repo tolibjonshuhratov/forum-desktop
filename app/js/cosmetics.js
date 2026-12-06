@@ -715,7 +715,7 @@ act('psheet', async (el) => {
   }
   const m = openModal(`<div class="psheet" style="--g:${glow}">
     <div class="big">${big}</div>
-    ${u && !isMe ? `<div class="who">${avatar(u, 'xs', { noLink: true })}<span>@${esc(username)}</span></div>` : ''}
+    ${u && !isMe ? `<div class="who">${avatar(u, 'xs', { noLink: true })}<span>@${esc(handleOf(username))}</span></div>` : ''}
     <h3>${esc(title)}</h3><p>${esc(text)}</p>
     ${kind === 'emoji' ? `<div class="perks-mini"><div>${ico('smile')}Emoji status</div><div>${ico('palette')}Profil fonlari</div><div>${ico('sparkle')}Ism effekti</div></div>` : ''}
     <div class="row gap"><button class="btn btn-soft btn-lg" data-act="close-modal">Yopish</button>

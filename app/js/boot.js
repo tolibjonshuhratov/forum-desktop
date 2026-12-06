@@ -49,6 +49,8 @@ async function startApp(user, opts) {
   try { const fs = await db.collection('users').doc(user.username).collection('following').limit(2000).get(); fs.forEach(d => S.following.add(d.id)); } catch (e) {}
   loadSaved();
   loadBlocks();
+  ensureMyHandle();
+  if (isAdmin()) setTimeout(backfillHandles, 8000);
   db.collection('perks').doc(user.username).onSnapshot((s) => {
     const prev = myPerks();
     PERKS[user.username] = { ...(s.exists ? s.data() : {}), _t: now() };
@@ -133,9 +135,7 @@ if (DESKTOP) {
   DESKTOP.onSystemTheme(() => applyPrefs());
   DESKTOP.onResume(() => { if (S.me) db.collection('presence').doc(S.me.username).set({ online: true, ts: now() }).catch(() => {}); });
   DESKTOP.onUpdate((u) => { S.update = u; renderUpdateUi(u); });
-  DESKTOP.onLiveReady(() => {
-    toast("Forum yangilandi", "Yangi o'zgarishlarni ko'rish uchun bosing", 'ok', () => DESKTOP.applyLive());
-  });
+  DESKTOP.onLiveReady((info) => onLiveUpdate(info || {}));
   setTimeout(() => DESKTOP.updateState && DESKTOP.updateState().then(st => { if (st && st.shell) { S.update = st.shell; renderUpdateUi(st.shell, true); } }), 3000);
 } else {
   addEventListener('focus', () => { S.focused = true; });
@@ -155,22 +155,77 @@ document.addEventListener('keydown', (e) => {
   else if (tabs[k] && !e.shiftKey && !e.altKey) { e.preventDefault(); go(tabs[k]); }
 });
 
+/* ---------------- jonli yangilanish: muhim — o'zi, dizayn — so'raladi ---------------- */
+const LIVE_UPD = { lastInput: Date.now(), timer: null, asked: null };
+['keydown', 'mousedown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, () => { LIVE_UPD.lastInput = Date.now(); }, { passive: true, capture: true }));
+async function liveUpdateType(info) {
+  if (info.type) return info;
+  // eski ilova qobig'i turini yubormaydi — saytdagi manifestdan o'qiymiz
+  try {
+    const i = await DESKTOP.info();
+    const r = await fetch(`${i.site}/live/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
+    const m = await r.json();
+    return { ...info, type: m.type === 'important' ? 'important' : 'design', note: m.note || '' };
+  } catch (e) { return { ...info, type: 'design' }; }
+}
+function busyForReload() {
+  if ((typeof CALL !== 'undefined' && CALL.id) || (typeof GC !== 'undefined' && GC.gid)) return true;   // qo'ng'iroq ketyapti
+  const typed = [...document.querySelectorAll('#modals textarea, #modals input[type="text"], #modals input:not([type]), #ciText, #repText')]
+    .some(el => el.offsetParent && String(el.value || '').trim().length > 0);
+  return typed;   // yozilayotgan matn yo'qolmasin
+}
+async function onLiveUpdate(raw) {
+  const info = await liveUpdateType(raw);
+  if (info.type === 'important') {
+    // so'ramasdan: foydalanuvchi 20 soniya hech narsa qilmasa (va yozayotgan/gaplashayotgan bo'lmasa) qo'llanadi
+    clearInterval(LIVE_UPD.timer);
+    LIVE_UPD.timer = setInterval(() => {
+      if (Date.now() - LIVE_UPD.lastInput < 20000 || busyForReload()) return;
+      clearInterval(LIVE_UPD.timer);
+      DESKTOP.applyLive();
+    }, 3000);
+    return;
+  }
+  if (LIVE_UPD.asked === info.version) return;
+  LIVE_UPD.asked = info.version;
+  const m = openModal(`<div class="psheet upd-sheet" style="--g:#8f6bff">
+    <div class="big upd-ico">${ico('sparkles')}</div>
+    <h3>Yangi ko'rinish tayyor</h3>
+    <p>${info.note ? esc(info.note) + '. ' : ''}Forum dizayni yangilandi. Hozir yangilaysizmi? "Keyinroq" desangiz — keyingi safar ochganingizda o'zi yangi bo'ladi.</p>
+    <div class="row gap"><button class="btn btn-soft btn-lg" data-act="close-modal">Keyinroq</button><button class="btn btn-primary btn-lg" id="liveGo">${ico('refresh')}Yangilash</button></div></div>`, 'sm');
+  m.querySelector('#liveGo').addEventListener('click', () => DESKTOP.applyLive());
+}
+function showInstallingOverlay(u) {
+  if ($('#updInstalling')) return;
+  const el = document.createElement('div');
+  el.id = 'updInstalling'; el.className = 'upd-installing';
+  el.innerHTML = `<div class="ui-card"><img src="./assets/logo.png" alt=""><h3>Muhim yangilanish o'rnatilmoqda</h3><p>Forum v${esc(u.latest || '')} — bir necha soniyadan keyin o'zi qayta ochiladi.</p><div class="splash-bar"><span></span></div></div>`;
+  document.body.appendChild(el);
+}
+
 /* ---------------- yangilanish oynasi ---------------- */
 let UPDATE_PROMPTED = null;
 function updateRowText(u) {
   if (!u) return "Yangilanishlarni tekshirish";
   if (u.status === 'downloading') return `v${esc(u.latest)} yuklanmoqda… ${u.progress || 0}%`;
-  if (u.status === 'ready') return `v${esc(u.latest)} tayyor — o'rnatish uchun "Yangilash" ni bosing`;
+  if (u.status === 'ready') return u.type === 'important' ? `v${esc(u.latest)} tayyor — keyingi ochilishda o'zi o'rnatiladi (yoki hozir "Yangilash")` : `v${esc(u.latest)} tayyor — o'rnatish uchun "Yangilash" ni bosing`;
+  if (u.status === 'installing') return `v${esc(u.latest)} o'rnatilmoqda…`;
   if (u.status === 'latest') return "Sizda eng so'nggi versiya";
   if (u.status === 'not-configured') return 'GitHub repo sozlanmagan (electron/config.js)';
   if (u.status === 'error') return "Tekshirib bo'lmadi, keyinroq qayta urinadi";
   return 'Yangilanishlarni tekshirish';
 }
 function renderUpdateUi(u, silent) {
+  if (u && u.status === 'installing') { showInstallingOverlay(u); return; }
+  { const ov = $('#updInstalling'); if (ov) ov.remove(); }
   const t = $('#updTxt'); if (t) t.innerHTML = updateRowText(u);
   const b = $('#updBtn');
   if (b) { b.textContent = u && u.status === 'ready' ? 'Yangilash' : 'Tekshirish'; b.dataset.act = u && u.status === 'ready' ? 'install-update' : 'check-update'; b.className = 'btn btn-sm ' + (u && u.status === 'ready' ? 'btn-primary' : 'btn-soft'); }
-  if (u && u.status === 'ready' && UPDATE_PROMPTED !== u.latest && S.booted) { UPDATE_PROMPTED = u.latest; showUpdateModal(u); }
+  if (u && u.status === 'ready' && UPDATE_PROMPTED !== u.latest && S.booted) {
+    UPDATE_PROMPTED = u.latest;
+    if (u.type === 'important') toast(`Forum v${u.latest} yuklab olindi`, "Muhim yangilanish — keyingi ochilishda o'zi o'rnatiladi", 'ok');
+    else showUpdateModal(u);
+  }
 }
 function showUpdateModal(u) {
   const m = openModal(`<div class="psheet" style="--g:#3d8bff">
@@ -181,7 +236,7 @@ function showUpdateModal(u) {
   m.querySelector('#updGo').addEventListener('click', async () => {
     const btn = m.querySelector('#updGo'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
     const ok = await DESKTOP.installUpdate();
-    if (!ok) { btn.disabled = false; btn.textContent = 'Yangilash'; toast("O'rnatib bo'lmadi", "Saytdan yangi versiyani yuklab oling", 'err'); }
+    if (!ok) { btn.disabled = false; btn.textContent = 'Yangilash'; toast("O'rnatib bo'lmadi", "Diskdagi bo'sh joyni tekshiring yoki saytdan qayta yuklab oling", 'err'); }
   });
 }
 act('install-update', () => { if (S.update && S.update.status === 'ready') showUpdateModal(S.update); });

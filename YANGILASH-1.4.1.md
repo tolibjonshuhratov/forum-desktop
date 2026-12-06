@@ -56,8 +56,13 @@ Bu reliz ilovaga himoya qo'shadi: kelajakda chala yangilanish chiqsa ham, ilova 
 - Himoya: chala fayllar push qilinsa, sayt eski (ishlayotgan) versiyani qoldiradi va ilovalar buzilmaydi.
 
 ## Windows: "This app can't run on your PC"
-Bu xato 32-bit Windows yoki ARM protsessorli kompyuterda 64-bit versiya ochilganda chiqadi.
-v1.4.1 relizidan boshlab GitHub ikkita Windows fayli yig'adi:
-- `Forum-Setup.exe` — oddiy (64-bit) kompyuterlar uchun;
-- `Forum-Setup_32bit.exe` — 32-bit va ARM kompyuterlar uchun.
-Sayt kompyuterni o'zi aniqlab, kerakli faylni beradi.
+Rasmiy `Forum-Setup.exe` tekshirilgan — u to'g'ri 64-bit fayl.
+64-bit Windows'da bu xato faqat .exe fayl buzilgan bo'lsa chiqadi: yuklab olish chala qolgan (0 KB yoki ~80 MB dan kichik), antivirus faylni buzgan, yoki fayl Telegram orqali yuborilganda chala kelgan.
+Tuzatish:
+1. Sozlamalar → Ilovalar → Forum → O'chirish (Uninstall).
+2. Yuklab olishlar (Downloads) papkasidagi eski `Forum-Setup.exe` ni o'chiring.
+3. Saytdan qayta yuklab oling. Fayl hajmi ~80 MB bo'lishi kerak.
+4. Faylga o'ng tugma → Properties (Xususiyatlar) → pastda **Unblock** bo'lsa belgilang → OK.
+5. Ikki marta bosib o'rnating. "Windows protected your PC" chiqsa: **More info → Run anyway**.
+
+Qo'shimcha: v1.4.1 dan boshlab 32-bit kompyuterlar uchun `Forum-Setup_32bit.exe` ham bor. Sayt kerakli faylni o'zi tanlab beradi.

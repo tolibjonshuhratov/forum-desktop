@@ -1,5 +1,14 @@
-const MEDALS = ['\ud83e\udd47', '\ud83e\udd48', '\ud83e\udd49'];
-function medalImg(i) { return emojiImg(MEDALS[i] || ''); }
+/* medallar — o'zimizning SVG (oltin, kumush, bronza) */
+const MEDALS = [['#ffe27a', '#f5b400', '#b07800'], ['#f4f6fb', '#b9c2d3', '#7d889c'], ['#ffc08a', '#d9803e', '#94501e']];
+let _medalN = 0;
+function medalImg(i) {
+  const c = MEDALS[i]; if (!c) return '';
+  const id = 'md' + (++_medalN);
+  return `<svg class="medal" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".55" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient></defs>`
+    + `<path d="M9 2h5l3 8h-5z" fill="#3d8bff"/><path d="M23 2h-5l-3 8h5z" fill="#ff4d7d"/>`
+    + `<circle cx="16" cy="20" r="9.5" fill="url(#${id})" stroke="${c[2]}" stroke-width="1"/><circle cx="16" cy="20" r="6.8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>`
+    + `<text x="16" y="24" text-anchor="middle" font-size="10" font-weight="800" font-family="Inter,system-ui,sans-serif" fill="#fff" stroke="${c[2]}" stroke-width=".6" paint-order="stroke">${i + 1}</text></svg>`;
+}
 /* =====================================================================
    Forum — ARENA: kod mashq qilish va musobaqalar
    arenaProblems/{pid} = { title, kind:'quiz'|'output'|'code', lang, level, points, reward, body,

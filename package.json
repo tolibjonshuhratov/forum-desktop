@@ -1,7 +1,7 @@
 {
   "name": "forum-desktop",
   "productName": "Forum",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Forum — IT hamjamiyati uchun desktop ilova: postlar, chat, premium.",
   "main": "electron/main.js",
   "author": "Forum",
@@ -113,6 +113,8 @@
     "afterSign": "build/adhoc-sign.js"
   },
   "forum": {
-    "minShell": "1.4.0"
+    "minShell": "1.4.0",
+    "updateType": "important",
+    "updateNote": "Username o'zgartirish, bloklash himoyasi, yangi shisha dizayn"
   }
 }

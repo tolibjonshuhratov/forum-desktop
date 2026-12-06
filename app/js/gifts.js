@@ -210,7 +210,7 @@ async function openGiftBuy(g, o) {
   </div><div class="modal-foot"><button class="btn btn-soft" data-act="close-modal">Bekor qilish</button><button class="btn btn-gold btn-lg" id="gbOk"></button></div>`, 'sm');
   const drawTo = () => {
     const box = m.querySelector('#gbTo');
-    if (st.to && st.to !== S.me.username) { const u = S.users[st.to] || { username: st.to, name: st.to }; box.innerHTML = `<div class="gb-person">${avatar(u, 'sm', { noLink: true })}<b>${esc(u.name)}</b><span class="dim">@${esc(u.username)}</span><button class="btn btn-ghost btn-sm" data-to="pick">O'zgartirish</button></div>`; }
+    if (st.to && st.to !== S.me.username) { const u = S.users[st.to] || { username: st.to, name: st.to }; box.innerHTML = `<div class="gb-person">${avatar(u, 'sm', { noLink: true })}<b>${esc(u.name)}</b><span class="dim">@${esc(handleOf(u))}</span><button class="btn btn-ghost btn-sm" data-to="pick">O'zgartirish</button></div>`; }
     else box.innerHTML = `<div class="seg"><button data-to="me" class="${st.to === S.me.username ? 'on' : ''}">${ico('user')}O'zimga</button><button data-to="pick" class="${!st.to ? '' : ''}">${ico('users')}Boshqa odamga</button></div>`;
     const ok = m.querySelector('#gbOk');
     const vc = myPerks().vc || 0;

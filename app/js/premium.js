@@ -178,7 +178,7 @@ function renderPreviewCard() {
   box.className = `pp-card ${ba.cls}`;
   box.setAttribute('style', ba.style);
   box.innerHTML = `${ba.fx}${avatar(S.me, '', { noLink: true }).replace('class="av ', 'class="av lg ')}
-    <div style="min-width:0"><div class="nm-big">${nameHtml(S.me, { noBadgeLink: true })}</div><div class="sub">@${esc(S.me.username)}${fieldLabel(S.me) ? ' · ' + esc(fieldLabel(S.me)) : ''}</div></div>
+    <div style="min-width:0"><div class="nm-big">${nameHtml(S.me, { noBadgeLink: true })}</div><div class="sub">@${esc(handleOf(S.me))}${fieldLabel(S.me) ? ' · ' + esc(fieldLabel(S.me)) : ''}</div></div>
     ${isPreview ? `<span class="pp-note">${ico('eye')}Ko'rinish (sinov)</span>` : prem ? `<span class="pp-note">${ico('crown')}Premium</span>` : ''}`;
   PERKS[S.me.username] = backup;
 }

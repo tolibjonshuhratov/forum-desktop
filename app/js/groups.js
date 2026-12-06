@@ -21,7 +21,7 @@ function normQ(s) {
 }
 function personScore(u, q) {
   if (!q) return 1;
-  const un = normQ(u.username), nm = normQ(u.name), qq = q.replace(/'/g, '');
+  const un = normQ(handleOf(u)), nm = normQ(u.name), qq = q.replace(/'/g, '');
   const unp = un.replace(/'/g, ''), nmp = nm.replace(/'/g, '');
   if (unp === qq) return 100;
   if (unp.startsWith(qq)) return 80;
@@ -82,7 +82,7 @@ function openPeoplePicker(o) {
       const on = st.sel.includes(u.username);
       const tag = o.tag ? o.tag(u) : '';
       return `<div class="pp-row ${on ? 'on' : ''}" data-pick="${esc(u.username)}">${avatar(u, '', { noLink: true })}
-        <div class="meta"><div>${nameHtml(u, { noBadgeLink: true })}</div><div class="uname">@${esc(u.username)}${tag ? ' · ' + tag : (S.following.has(u.username) ? ' · obunangiz' : '')}</div></div>
+        <div class="meta"><div>${nameHtml(u, { noBadgeLink: true })}</div><div class="uname">@${esc(handleOf(u))}${tag ? ' · ' + tag : (S.following.has(u.username) ? ' · obunangiz' : '')}</div></div>
         ${multi ? `<span class="pp-check">${ico('check')}</span>` : ico('chevR')}</div>`;
     };
     const drawChips = () => {
@@ -315,7 +315,7 @@ function memberRow(g, u) {
   const r = gRestrictedUntil(g, u) > now();
   const canManage = u !== S.me.username && u !== g.owner && (gRight(g, 'ban') || (gIsOwner(g)) || (gRight(g, 'add') && (g.admins || []).includes(u)));
   return `<div class="ucard"><div class="av-wrap" data-act="user" data-u="${esc(u)}">${avatar(usr, '', { noLink: true })}</div><div class="meta" data-act="user" data-u="${esc(u)}"><div>${nameHtml(usr, { noBadgeLink: true })}</div>
-    <div class="uname">@${esc(u)}${role ? ` · <b class="role ${role === 'Egasi' ? 'own' : ''}">${role}</b>` : ''}${r ? ' · <b class="role muted-r">cheklangan</b>' : ''}</div></div>
+    <div class="uname">@${esc(handleOf(u))}${role ? ` · <b class="role ${role === 'Egasi' ? 'own' : ''}">${role}</b>` : ''}${r ? ' · <b class="role muted-r">cheklangan</b>' : ''}</div></div>
     ${canManage ? `<button class="icon-btn" data-gm="${esc(u)}" title="Boshqarish">${ico('dots')}</button>` : ''}</div>`;
 }
 function groupJoinTs(g) { return g && g.history === 'hidden' && !isGroupAdmin(g) ? ((g.joinedAt || {})[S.me.username] || 0) : 0; }
@@ -402,7 +402,7 @@ async function editAdminRights(g, u) {
   const cur = { ...ADMIN_RIGHT_DEF, ...((g.adminRights || {})[u] || {}) };
   const canAdd = gIsOwner(g);
   const m = openModal(`${modalHead('Admin huquqlari')}<div class="modal-body">
-    <div class="ucard" style="border:0;padding-top:0">${avatar(S.users[u] || { username: u, name: u }, '', { noLink: true })}<div class="meta"><b>${esc(uName(u))}</b><div class="uname">@${esc(u)}</div></div></div>
+    <div class="ucard" style="border:0;padding-top:0">${avatar(S.users[u] || { username: u, name: u }, '', { noLink: true })}<div class="meta"><b>${esc(uName(u))}</b><div class="uname">@${esc(handleOf(u))}</div></div></div>
     <div class="set-group flat">${ADMIN_RIGHTS.map(([k, l, i]) => (k === 'add' && !canAdd) ? '' : `<div class="set-row"><div class="s-ico">${ico(i)}</div><div class="s-txt"><b>${l}</b></div><button class="switch ${cur[k] ? 'on' : ''}" data-rk="${k}"></button></div>`).join('')}</div>
   </div><div class="modal-foot"><button class="btn btn-soft" data-act="close-modal">Bekor qilish</button><button class="btn btn-primary" id="arOk">Saqlash</button></div>`, 'sm');
   m.addEventListener('click', (e) => { const s = e.target.closest('[data-rk]'); if (!s) return; cur[s.dataset.rk] = !cur[s.dataset.rk]; s.classList.toggle('on', cur[s.dataset.rk]); });
@@ -558,7 +558,7 @@ async function gsLinks(g) {
       box.innerHTML = L.length ? L.map(inv => {
         const dead = inv.revoked || (inv.expires && inv.expires < now()) || (inv.limit && inv.uses >= inv.limit);
         return `<div class="inv-row ${dead ? 'dead' : ''}"><div class="inv-ico">${ico('link')}</div><div class="grow"><b>${esc(inv.title || inviteLink(inv.code))}</b>
-          <span>${inv.uses || 0} kishi qo'shildi${inv.limit ? ' / ' + inv.limit : ''} · ${inv.revoked ? 'bekor qilingan' : inv.expires ? (inv.expires < now() ? 'muddati tugagan' : fmtDate(inv.expires) + ' gacha') : 'muddatsiz'} · @${esc(inv.by)}</span></div>
+          <span>${inv.uses || 0} kishi qo'shildi${inv.limit ? ' / ' + inv.limit : ''} · ${inv.revoked ? 'bekor qilingan' : inv.expires ? (inv.expires < now() ? 'muddati tugagan' : fmtDate(inv.expires) + ' gacha') : 'muddatsiz'} · @${esc(handleOf(inv.by))}</span></div>
           ${dead ? '' : `<button class="icon-btn" data-copy="${esc(inv.code)}" title="Nusxalash">${ico('copy')}</button><button class="icon-btn" data-share="${esc(inv.code)}" title="Yuborish">${ico('send')}</button><button class="icon-btn" data-rev="${esc(inv.code)}" title="Bekor qilish">${ico('close')}</button>`}</div>`;
       }).join('') : `<p class="dim" style="text-align:center;padding:10px">Hali havola yo'q</p>`;
     } catch (e) { box.innerHTML = '<p class="muted">Yuklanmadi</p>'; }
@@ -656,7 +656,7 @@ async function gsAdmins(g) {
   const canAdd = gRight(g, 'add');
   const m = openModal(`${modalHead('Adminlar')}<div class="modal-body">
     ${canAdd ? `<button class="btn btn-primary" id="aAdd" style="width:100%;margin-bottom:10px">${ico('userPlus')}Admin qo'shish</button>` : ''}
-    ${(g.admins || []).map(u => `<div class="ucard">${avatar(S.users[u] || { username: u, name: u }, '', { noLink: true })}<div class="meta"><b>${esc(uName(u))}</b><div class="uname">@${esc(u)} · ${u === g.owner ? 'Egasi — barcha huquqlar' : ADMIN_RIGHTS.filter(([k]) => gRight(g, k, u)).length + ' ta huquq'}</div></div>
+    ${(g.admins || []).map(u => `<div class="ucard">${avatar(S.users[u] || { username: u, name: u }, '', { noLink: true })}<div class="meta"><b>${esc(uName(u))}</b><div class="uname">@${esc(handleOf(u))} · ${u === g.owner ? 'Egasi — barcha huquqlar' : ADMIN_RIGHTS.filter(([k]) => gRight(g, k, u)).length + ' ta huquq'}</div></div>
       ${u !== g.owner && (gIsOwner(g) || canAdd) && u !== S.me.username ? `<button class="icon-btn" data-gm="${esc(u)}">${ico('dots')}</button>` : ''}</div>`).join('')}
   </div>`, 'sm');
   const add = m.querySelector('#aAdd');
@@ -668,7 +668,7 @@ async function gsAdmins(g) {
 }
 async function gsBanned(g) {
   await getUsers(g.banned || []);
-  const m = openModal(`${modalHead("Qora ro'yxat")}<div class="modal-body">${(g.banned || []).length ? (g.banned || []).map(u => `<div class="ucard">${avatar(S.users[u] || { username: u, name: u }, '', { noLink: true })}<div class="meta"><b>${esc(uName(u))}</b><div class="uname">@${esc(u)}</div></div><button class="btn btn-soft btn-sm" data-unban="${esc(u)}">Blokdan chiqarish</button></div>`).join('') : emptyHtml('ban', "Ro'yxat bo'sh", "Bloklangan a'zolar havola orqali ham qayta kira olmaydi.")}</div>`, 'sm');
+  const m = openModal(`${modalHead("Qora ro'yxat")}<div class="modal-body">${(g.banned || []).length ? (g.banned || []).map(u => `<div class="ucard">${avatar(S.users[u] || { username: u, name: u }, '', { noLink: true })}<div class="meta"><b>${esc(uName(u))}</b><div class="uname">@${esc(handleOf(u))}</div></div><button class="btn btn-soft btn-sm" data-unban="${esc(u)}">Blokdan chiqarish</button></div>`).join('') : emptyHtml('ban', "Ro'yxat bo'sh", "Bloklangan a'zolar havola orqali ham qayta kira olmaydi.")}</div>`, 'sm');
   m.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-unban]'); if (!b) return;
     if (!(await gTry(db.collection('groups').doc(g.id).update({ banned: FV.arrayRemove(b.dataset.unban) })))) return;
@@ -707,7 +707,7 @@ async function leaveGroup() {
   if (g.owner === S.me.username && (g.members || []).length > 1) {
     const others = (g.members || []).filter(u => u !== S.me.username);
     const heir = (g.admins || []).find(a => a !== S.me.username) || others[0];
-    const ok = await confirmDialog({ title: 'Guruhdan chiqasizmi?', text: `Siz guruh egasisiz. Egalik ${uName(heir)} (@${heir}) ga o'tadi.`, ok: 'Chiqish', danger: true });
+    const ok = await confirmDialog({ title: 'Guruhdan chiqasizmi?', text: `Siz guruh egasisiz. Egalik ${uName(heir)} (@${esc(handleOf(heir))}) ga o'tadi.`, ok: 'Chiqish', danger: true });
     if (!ok) return;
     if (!(await gTry(ref.update({ owner: heir, admins: FV.arrayUnion(heir) })))) return;
   } else if (g.owner === S.me.username) {
@@ -734,7 +734,7 @@ async function joinByCode(code) {
   catch (e) { return toast('Havola ochilmadi', '', 'err'); }
   if (inv.revoked || (inv.expires && inv.expires < now()) || (inv.limit && (inv.uses || 0) >= inv.limit)) return toast('Havola eskirgan', "Muddati tugagan yoki bekor qilingan", 'err');
   if (CHAT.groupRows.some(r => r.id === inv.g)) return go('messages', { type: 'group', id: inv.g });
-  const ok = await confirmDialog({ title: `“${inv.name || 'Guruh'}” guruhiga qo'shilasizmi?`, text: `@${inv.by} sizni taklif qilmoqda.`, ok: "Qo'shilish" });
+  const ok = await confirmDialog({ title: `“${inv.name || 'Guruh'}” guruhiga qo'shilasizmi?`, text: `@${esc(handleOf(inv.by))} sizni taklif qilmoqda.`, ok: "Qo'shilish" });
   if (!ok) return;
   try {
     const gref = db.collection('groups').doc(inv.g);

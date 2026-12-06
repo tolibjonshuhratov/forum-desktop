@@ -151,9 +151,9 @@ async function renderChatRows() {
     try {
       const all = await loadAllUsers();
       const have = new Set(CHAT.dmRows.map(r => r.id));
-      const more = all.filter(u => u.username !== S.me.username && !have.has(u.username) && (u.username.includes(f) || (u.name || '').toLowerCase().includes(f))).slice(0, 12);
+      const more = all.filter(u => u.username !== S.me.username && !have.has(u.username) && !(S.blockedBy && S.blockedBy.has(u.username)) && (u.username.includes(f) || (u.handle || '').includes(f) || (u.name || '').toLowerCase().includes(f))).slice(0, 12);
       await ensurePerks(more.map(u => u.username));
-      if (more.length) html += `<div class="sec-title" style="margin:14px 10px 6px;font-size:.85em;color:var(--muted)">Yangi suhbat</div>` + more.map(u => `<div class="crow" data-act="open-chat" data-t="dm" data-u="${esc(u.username)}">${avatar(u, '', { noLink: true })}<div class="meta"><div class="top">${nameHtml(u, { noBadgeLink: true })}</div><div class="last"><span>@${esc(u.username)}${fieldLabel(u) ? ' · ' + esc(fieldLabel(u)) : ''}</span></div></div></div>`).join('');
+      if (more.length) html += `<div class="sec-title" style="margin:14px 10px 6px;font-size:.85em;color:var(--muted)">Yangi suhbat</div>` + more.map(u => `<div class="crow" data-act="open-chat" data-t="dm" data-u="${esc(u.username)}">${avatar(u, '', { noLink: true })}<div class="meta"><div class="top">${nameHtml(u, { noBadgeLink: true })}</div><div class="last"><span>@${esc(handleOf(u))}${fieldLabel(u) ? ' · ' + esc(fieldLabel(u)) : ''}</span></div></div></div>`).join('');
     } catch (e) {}
     // ommaviy guruhlar (@manzil bo'yicha)
     try {
@@ -205,7 +205,7 @@ async function openChat(type, id, force) {
     const u = await getUser(id); await ensurePerks([id]);
     if (!CHAT.active || CHAT.active.id !== id) return;
     if (!u) { pane.innerHTML = `<div class="chat-empty"><h3>Foydalanuvchi topilmadi</h3></div>`; return; }
-    headAv = avatar(u, '', { noLink: true }); headName = nameHtml(u); headSub = `@${esc(id)}`;
+    headAv = avatar(u, '', { noLink: true }); headName = nameHtml(u); headSub = `@${esc(handleOf(id))}`;
     headBtns = `<button class="icon-btn" data-act="call" data-video="0" title="Ovozli qo'ng'iroq">${ico('phone')}</button>
       <button class="icon-btn" data-act="call" data-video="1" title="Video qo'ng'iroq">${ico('video')}</button>
       <button class="icon-btn" data-act="user" data-u="${esc(id)}" title="Profil">${ico('user')}</button>`;
@@ -405,7 +405,7 @@ function renderMessages(newIds, hasMore) {
   const isGroup = CHAT.active.type === 'group';
   if (!CHAT.msgs.length) {
     const title = isGroup ? CHAT.doc.name : (S.users[CHAT.active.id] || { name: CHAT.active.id }).name;
-    box.innerHTML = `<div class="chat-empty"><div class="big-ico emo-big">${emojiImg('\ud83d\udc4b')}</div><h3>Salom bering!</h3><p>${esc(title)} bilan suhbatni boshlang. Salomlashuv sovg'asi bilan boshlash yanada yoqimli.</p>
+    box.innerHTML = `<div class="chat-empty"><div class="big-ico big-ico-glow">${ico('hand')}</div><h3>Salom bering!</h3><p>${esc(title)} bilan suhbatni boshlang. Salomlashuv sovg'asi bilan boshlash yanada yoqimli.</p>
       <div class="row gap wrap" style="justify-content:center">${['Assalomu alaykum!', 'Salom!', 'Tanishganimdan xursandman'].map(t => `<button class="btn btn-soft btn-sm" data-act="quick-msg" data-t="${esc(t)}">${esc(t)}</button>`).join('')}
       ${!isGroup ? `<button class="btn btn-gold btn-sm" data-act="gift-salom">${ico('gift')}Salom sovg'asi</button>` : ''}</div></div>`;
     return;
@@ -714,11 +714,14 @@ async function clearHistoryForMe() {
 async function toggleBlock(u) {
   const blocked = S.blocked.has(u);
   if (!blocked) {
-    const ok = await confirmDialog({ title: `${(S.users[u] || { name: u }).name} bloklansinmi?`, text: "U sizga xabar yoza olmaydi va qo'ng'iroq qila olmaydi. Istalgan payt blokdan chiqarishingiz mumkin.", ok: 'Bloklash', danger: true });
+    const ok = await confirmDialog({ title: `${(S.users[u] || { name: u }).name} bloklansinmi?`, text: "U sizga xabar yoza olmaydi, qo'ng'iroq qila olmaydi va sizni qidiruvda topa olmaydi. Istalgan payt blokdan chiqarishingiz mumkin.", ok: 'Bloklash', danger: true });
     if (!ok) return;
   }
   try {
     await db.collection('blocks').doc(S.me.username).set({ list: blocked ? FV.arrayRemove(u) : FV.arrayUnion(u) }, { merge: true });
+    // juftlik yozuvi: bloklangan odam o'zini kim bloklaganini biladi (faqat o'zinikini) — qidiruvda yashirish uchun
+    const pr = db.collection('blockpairs').doc(S.me.username + '_' + u);
+    if (blocked) await pr.delete().catch(() => {}); else await pr.set({ by: S.me.username, to: u, ts: now() }).catch(() => {});
     blocked ? S.blocked.delete(u) : S.blocked.add(u);
     toast(blocked ? 'Blokdan chiqarildi' : 'Bloklandi', '', 'ok');
     renderComposerLock();
@@ -726,11 +729,23 @@ async function toggleBlock(u) {
 }
 async function loadBlocks() {
   try { const s = await db.collection('blocks').doc(S.me.username).get(); S.blocked = new Set((s.data() || {}).list || []); } catch (e) { S.blocked = new Set(); }
+  // meni kim bloklagan (qidiruv va profilda ular ko'rinmaydi)
+  try {
+    const qs = await db.collection('blockpairs').where('to', '==', S.me.username).get();
+    S.blockedBy = new Set(qs.docs.map(d => d.data().by).filter(Boolean));
+  } catch (e) { S.blockedBy = new Set(); }
+  // eski bloklar uchun juftlik yozuvlarini bir marta yaratib qo'yamiz
+  const k = 'forum_bp_sync_' + S.me.username;
+  try { if (localStorage.getItem(k) === String(S.blocked.size)) return; } catch (e) {}
+  try {
+    await Promise.all([...S.blocked].map(u => db.collection('blockpairs').doc(S.me.username + '_' + u).set({ by: S.me.username, to: u, ts: now() })));
+    try { localStorage.setItem(k, String(S.blocked.size)); } catch (e) {}
+  } catch (e) {}
 }
 async function openDmInfo() {
   const other = CHAT.active.id; const u = S.users[other] || { username: other, name: other };
   const m = openModal(`${modalHead("Suhbat ma'lumoti")}<div class="modal-body gi">
-    <div class="gi-head">${avatar(u, 'xl', { noLink: true })}<h2>${nameHtml(u)}</h2><p class="muted">@${esc(other)}</p></div>
+    <div class="gi-head">${avatar(u, 'xl', { noLink: true })}<h2>${nameHtml(u)}</h2><p class="muted">@${esc(handleOf(other))}</p></div>
     <div class="tabs gi-tabs"><button data-t="media" class="on">Media</button><button data-t="files">Fayllar</button><button data-t="links">Havolalar</button><button data-t="voice">Ovozli</button></div>
     <div id="giBody"><div class="skel-row"></div></div></div>`, 'lg');
   let list = [];
@@ -1009,7 +1024,7 @@ async function sendLocation() {
 function contactHtml(m) {
   const u = S.users[m.contact] || { username: m.contact, name: m.contact };
   if (!S.users[m.contact]) getUser(m.contact).then(x => { if (x) renderMessages(new Set(), CHAT.msgs.length >= CHAT.limit); }).catch(() => {});
-  return `<div class="contact-msg">${avatar(u, '', { noLink: true })}<div class="cm-meta"><b>${esc(u.name)}</b><span>@${esc(u.username)}</span></div>
+  return `<div class="contact-msg">${avatar(u, '', { noLink: true })}<div class="cm-meta"><b>${esc(u.name)}</b><span>@${esc(handleOf(u))}</span></div>
     <div class="cm-btns"><button class="btn btn-soft btn-sm" data-act="user" data-u="${esc(u.username)}">Profil</button>${u.username !== S.me.username ? `<button class="btn btn-soft btn-sm" data-act="dm" data-u="${esc(u.username)}">Yozish</button>` : ''}</div></div>`;
 }
 async function sendContact() {
@@ -1128,14 +1143,15 @@ function mentionSuggest(ta) {
 }
 function drawMention() {
   const pop = $('#mentionPop'); if (!pop) return;
-  pop.innerHTML = MENT.list.length ? `<div class="mention-pop">${MENT.list.map((u, i) => `<button class="${i === MENT.idx ? 'on' : ''}" data-mi="${i}">${avatar(u, 'xs', { noLink: true })}<b>${esc(u.name)}</b><span>@${esc(u.username)}</span></button>`).join('')}</div>` : '';
+  pop.innerHTML = MENT.list.length ? `<div class="mention-pop">${MENT.list.map((u, i) => `<button class="${i === MENT.idx ? 'on' : ''}" data-mi="${i}">${avatar(u, 'xs', { noLink: true })}<b>${esc(u.name)}</b><span>@${esc(handleOf(u))}</span></button>`).join('')}</div>` : '';
   pop.querySelectorAll('[data-mi]').forEach(b => b.addEventListener('mousedown', (e) => { e.preventDefault(); pickMention(+b.dataset.mi); }));
 }
 function pickMention(i) {
   const ta = $('#ciText'); const u = MENT.list[i]; if (!ta || !u) return;
   const end = ta.selectionStart;
-  ta.value = ta.value.slice(0, MENT.start) + '@' + u.username + ' ' + ta.value.slice(end);
-  ta.selectionStart = ta.selectionEnd = MENT.start + u.username.length + 2;
+  const hh = handleOf(u);
+  ta.value = ta.value.slice(0, MENT.start) + '@' + hh + ' ' + ta.value.slice(end);
+  ta.selectionStart = ta.selectionEnd = MENT.start + hh.length + 2;
   MENT.list = []; drawMention(); ta.focus(); CHAT.updSendIcon && CHAT.updSendIcon();
 }
 function mentionKey(e, ta) {

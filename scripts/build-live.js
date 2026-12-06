@@ -55,6 +55,11 @@ for (const rel of walk(SRC).sort()) {
   fs.mkdirSync(path.dirname(dst), { recursive: true });
   fs.copyFileSync(path.join(SRC, rel), dst);
 }
-const manifest = { version: all.digest('hex').slice(0, 16), minShell: MIN_SHELL, builtAt: new Date().toISOString(), files };
+// Yangilanish turi (package.json → forum.updateType):
+//   "important" — yangi funksiya yoki tuzatish: ilovalar so'ramasdan o'zi yangilanadi
+//   "design"    — faqat ko'rinish o'zgargan: ilova foydalanuvchidan so'raydi
+const UPDATE_TYPE = (pkg.forum && pkg.forum.updateType) === 'important' ? 'important' : 'design';
+const NOTE = String((pkg.forum && pkg.forum.updateNote) || '').slice(0, 300);
+const manifest = { version: all.digest('hex').slice(0, 16), minShell: MIN_SHELL, appVersion: pkg.version, type: UPDATE_TYPE, note: NOTE, builtAt: new Date().toISOString(), files };
 fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 1));
-console.log(`[live] ${Object.keys(files).length} fayl, versiya ${manifest.version}, minShell ${MIN_SHELL}`);
+console.log(`[live] ${Object.keys(files).length} fayl, versiya ${manifest.version}, minShell ${MIN_SHELL}, turi ${UPDATE_TYPE}`);

@@ -320,3 +320,23 @@ act('adm-reply', async (el) => {
 act('adm-tstatus', async (el) => {
   try { await db.collection('support').doc(el.dataset.id).update({ status: el.dataset.s, updatedAt: now() }); admRender(); } catch (e) { toast('Xatolik', '', 'err'); }
 });
+
+/* handles ro'yxatini to'ldirish: har bir eski akkaunt username'i band qilib qo'yiladi
+   (shunda ro'yxatdan o'tishda "band" to'g'ri ko'rsatiladi). Admin kirganda kuniga 1 marta. */
+async function backfillHandles() {
+  if (!isAdmin()) return;
+  const k = 'forum_handles_bf';
+  try { if (now() - (+localStorage.getItem(k) || 0) < 864e5) return; } catch (e) {}
+  try {
+    const [us, hs] = await Promise.all([db.collection('users').limit(5000).get(), db.collection('handles').limit(10000).get()]);
+    const have = new Set(hs.docs.map(d => d.id));
+    const miss = us.docs.map(d => d.id).filter(id => /^[a-z0-9_]{3,20}$/.test(id) && !have.has(id));
+    for (let i = 0; i < miss.length; i += 400) {
+      const b = db.batch();
+      miss.slice(i, i + 400).forEach(id => b.set(db.collection('handles').doc(id), { key: id, ts: now() }));
+      await b.commit();
+    }
+    try { localStorage.setItem(k, String(now())); } catch (e) {}
+    if (miss.length) console.info('[handles] to\'ldirildi:', miss.length);
+  } catch (e) { console.warn('[handles]', e && e.message); }
+}

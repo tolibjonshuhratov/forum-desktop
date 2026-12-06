@@ -27,7 +27,7 @@ function postHtml(p, opts) {
   return `<article class="post ${opts.big ? 'post-big' : 'clickable'}" data-pid="${esc(p.id)}" ${opts.big ? '' : `data-act="open-post" data-id="${esc(p.id)}"`}>
     <div class="post-left">${avatar(u, '', { follow: true })}${opts.line ? '<div class="post-line"></div>' : ''}</div>
     <div class="post-body" style="min-width:0">
-      ${opts.big ? `<div class="big-head">${avatar(u, 'lg', { follow: true })}<div style="min-width:0;flex:1"><div class="post-head"><a href="#" data-act="user" data-u="${esc(u.username)}">${nameHtml(u)}</a><button class="icon-btn more" data-act="post-menu" data-id="${esc(p.id)}">${ico('dots')}</button></div><div class="post-field">@${esc(u.username)}${fl ? ' · ' + esc(fl) : ''}</div></div></div>`
+      ${opts.big ? `<div class="big-head">${avatar(u, 'lg', { follow: true })}<div style="min-width:0;flex:1"><div class="post-head"><a href="#" data-act="user" data-u="${esc(u.username)}">${nameHtml(u)}</a><button class="icon-btn more" data-act="post-menu" data-id="${esc(p.id)}">${ico('dots')}</button></div><div class="post-field">@${esc(handleOf(u))}${fl ? ' · ' + esc(fl) : ''}</div></div></div>`
       : `<div class="post-head"><a href="#" data-act="user" data-u="${esc(u.username)}" style="min-width:0;display:flex">${nameHtml(u)}</a>${p.topic && IT_FIELD_MAP[p.topic] ? `<a href="#" class="post-topic" data-act="topic" data-t="${esc(p.topic)}">${ico('chevR')}${esc(IT_FIELD_MAP[p.topic].n)}</a>` : ''}<span class="time" title="${esc(new Date(p.createdAt).toLocaleString())}">${timeAgo(p.createdAt)}</span>${p.editedAt ? '<span class="edited">· tahrirlangan</span>' : ''}<button class="icon-btn more" data-act="post-menu" data-id="${esc(p.id)}">${ico('dots')}</button></div>
          ${fl ? `<div class="post-field">${esc(fl)}</div>` : ''}`}
       ${text ? `<div class="post-text">${rich(text)}${long ? `… <span class="more-txt">ko'proq</span>` : ''}</div>` : ''}
@@ -104,7 +104,7 @@ function quoteCardHtml(q, noAct) {
   const u = S.users[q.author] || { username: q.author, name: q.author };
   const img = (q.images || []).find(i => safeUrl(i.url));
   return `<div class="quote-card" ${noAct ? '' : `data-act="open-post-id" data-id="${esc(q.id)}"`}>
-    <div class="qc-head">${avatar(u, 'xs', { noLink: true })}<b>${esc(u.name)}</b><span class="dim">@${esc(u.username)} · ${timeAgo(q.createdAt)}</span></div>
+    <div class="qc-head">${avatar(u, 'xs', { noLink: true })}<b>${esc(u.name)}</b><span class="dim">@${esc(handleOf(u))} · ${timeAgo(q.createdAt)}</span></div>
     ${q.text ? `<div class="qc-text">${esc(q.text.slice(0, 280))}${q.text.length > 280 ? '…' : ''}</div>` : ''}
     ${img ? `<img src="${esc(safeUrl(img.url))}" alt="" loading="lazy">` : ''}</div>`;
 }
@@ -337,7 +337,7 @@ act('post-menu', (el) => {
   }
   items.push({ icon: 'link', label: 'Havolani nusxalash', fn: () => copyText(`forum://post/${id}`, 'Havola nusxalandi') });
   items.push({ icon: 'copy', label: 'Matnni nusxalash', fn: () => copyText(p.text || '', 'Matn nusxalandi') });
-  if (!mine) items.push({ icon: 'user', label: `@${p.author} profili`, fn: () => go('profile', p.author) });
+  if (!mine) items.push({ icon: 'user', label: `@${handleOf(p.author)} profili`, fn: () => go('profile', p.author) });
   if (isAdmin() && !mine) items.push({ icon: 'ban', label: 'Muallifni bloklash', danger: true, fn: () => adminToggleBan(p.author) });
   showMenu(el, items);
 });
@@ -569,7 +569,7 @@ registerView('post', {
       $('#postBox').innerHTML = postHtml(p, { big: true });
       if (firstRender) {
         firstRender = false;
-        $('#replyBox').innerHTML = `<div class="reply-box">${avatar(S.me, 'sm', { noLink: true })}<textarea id="repText" rows="1" maxlength="500" placeholder="@${esc(p.author)} ga javob yozing…"></textarea><button class="btn btn-primary btn-sm" id="repSend" disabled style="margin-top:6px">Javob</button></div>`;
+        $('#replyBox').innerHTML = `<div class="reply-box">${avatar(S.me, 'sm', { noLink: true })}<textarea id="repText" rows="1" maxlength="500" placeholder="@${esc(handleOf(p.author))} ga javob yozing…"></textarea><button class="btn btn-primary btn-sm" id="repSend" disabled style="margin-top:6px">Javob</button></div>`;
         const ta = $('#repText'), btn = $('#repSend');
         ta.addEventListener('input', () => { autoGrow(ta); btn.disabled = !ta.value.trim(); });
         ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || !e.shiftKey)) { e.preventDefault(); btn.click(); } });
@@ -659,7 +659,7 @@ registerView('search', {
     else if (param && param.q != null) { SEARCH.q = param.q; SEARCH.tag = null; }
     view.innerHTML = `<div class="col"><div class="vhead"><h1>Qidiruv</h1></div>
       <div class="search-big">${ico('search')}<input id="searchInput" placeholder="Odamlar, #teglar, username yoki ID" value="${esc(SEARCH.q)}" spellcheck="false"></div>
-      <div class="field-filter" id="fieldFilter"><button class="${!SEARCH.field ? 'on' : ''}" data-act="sfield" data-id="">Hammasi</button>${IT_FIELDS.map(f => `<button class="${SEARCH.field === f.id ? 'on' : ''}" data-act="sfield" data-id="${f.id}">${emojiImg(f.e)} ${esc(f.n)}</button>`).join('')}</div>
+      <div class="field-filter" id="fieldFilter"><button class="${!SEARCH.field ? 'on' : ''}" data-act="sfield" data-id="">Hammasi</button>${IT_FIELDS.map(f => `<button class="${SEARCH.field === f.id ? 'on' : ''}" data-act="sfield" data-id="${f.id}">${fieldIcon(f.id)}${esc(f.n)}</button>`).join('')}</div>
       <div id="searchRes"></div></div>`;
     const inp = $('#searchInput');
     inp.addEventListener('input', debounce(() => { SEARCH.q = inp.value.trim(); SEARCH.tag = SEARCH.q.startsWith('#') ? SEARCH.q.slice(1).toLowerCase() : null; runSearch(); }, 250));
@@ -684,9 +684,10 @@ async function runSearch() {
   try {
     const all = await loadAllUsers();
     const q = SEARCH.q.toLowerCase().replace(/^@/, '');
-    let list = all.filter(u => u.username !== S.me.username);
+    // meni bloklaganlar qidiruvda umuman chiqmaydi
+    let list = all.filter(u => u.username !== S.me.username && !(S.blockedBy && S.blockedBy.has(u.username)));
     if (SEARCH.field) list = list.filter(u => u.field === SEARCH.field);
-    if (q) list = list.filter(u => (u.username || '').includes(q) || (u.name || '').toLowerCase().includes(q) || (u.id || '').toLowerCase().includes(q) || (u.skills || []).some(s => s.toLowerCase().includes(q)));
+    if (q) list = list.filter(u => (u.username || '').includes(q) || (u.handle || '').includes(q) || (u.name || '').toLowerCase().includes(q) || (u.id || '').toLowerCase().includes(q) || (u.skills || []).some(s => s.toLowerCase().includes(q)));
     list.sort((a, b) => (b.followersCount || 0) - (a.followersCount || 0));
     list = list.slice(0, 40);
     await ensurePerks(list.map(u => u.username));
@@ -727,7 +728,7 @@ async function searchTopic(t, box) {
     const posts = qs.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.createdAt - a.createdAt);
     posts.forEach(p => { POSTS[p.id] = p; });
     await getUsers(posts.map(p => p.author));
-    box.innerHTML = `<div class="sec-title">${f ? emojiImg(f.e) + ' ' + esc(f.n) : esc(t)} · ${posts.length} ta post <button class="btn btn-ghost btn-sm" style="margin-left:8px" data-act="nav" data-tab="search">Tozalash</button></div>` + (posts.length ? posts.map(p => postHtml(p)).join('') : emptyHtml('hash', "Bu mavzuda post yo'q", "Birinchi bo'lib yozing!", `<button class="btn btn-primary" style="margin-top:14px" data-act="compose-topic" data-t="${esc(t)}">Yozish</button>`));
+    box.innerHTML = `<div class="sec-title">${f ? fieldIcon(f.id) + ' ' + esc(f.n) : esc(t)} · ${posts.length} ta post <button class="btn btn-ghost btn-sm" style="margin-left:8px" data-act="nav" data-tab="search">Tozalash</button></div>` + (posts.length ? posts.map(p => postHtml(p)).join('') : emptyHtml('hash', "Bu mavzuda post yo'q", "Birinchi bo'lib yozing!", `<button class="btn btn-primary" style="margin-top:14px" data-act="compose-topic" data-t="${esc(t)}">Yozish</button>`));
     hydrateLikes(posts.map(p => p.id)); hydrateVotes(posts.map(p => p.id));
   } catch (e) { box.innerHTML = emptyHtml('wifiOff', 'Yuklanmadi', ''); }
 }
@@ -736,7 +737,7 @@ act('compose-tag', (el) => openComposer({ text: ' #' + el.dataset.tag }));
 function userCardHtml(u) {
   const following = S.following.has(u.username);
   return `<div class="ucard">${avatar(u, 'lg')}
-    <div class="meta" data-act="user" data-u="${esc(u.username)}"><div>${nameHtml(u)}</div><div class="uname">@${esc(u.username)}${fieldLabel(u) ? ' · ' + esc(fieldLabel(u)) : ''}</div>
+    <div class="meta" data-act="user" data-u="${esc(u.username)}"><div>${nameHtml(u)}</div><div class="uname">@${esc(handleOf(u))}${fieldLabel(u) ? ' · ' + esc(fieldLabel(u)) : ''}</div>
       ${u.bio ? `<div class="bio-s">${esc(u.bio)}</div>` : ''}<div class="fol">${fmtNum(u.followersCount || 0)} obunachi</div></div>
     ${u.username !== S.me.username ? `<button class="btn btn-sm ${following ? 'following' : 'btn-primary'}" data-act="follow" data-u="${esc(u.username)}">${following ? "Obunadasiz" : "Obuna bo'lish"}</button>` : ''}
   </div>`;

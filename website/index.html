@@ -72,14 +72,14 @@
 
 <section class="sec" id="new">
   <div class="wrap">
-    <div class="sec-head"><span class="kicker">Versiya 1.4</span><h2>Nimalar yangi</h2><p>Eng katta yangilanish: guruhlar Telegram darajasida, chatda fayl va so'rovnomalar, sovg'alar va yangi qurilma himoyasi.</p></div>
+    <div class="sec-head"><span class="kicker">Versiya 1.4.2</span><h2>Nimalar yangi</h2><p>Yangi shisha (Liquid Glass) dizayn, username'ni o'zgartirish, kuchli bloklash va o'zi yangilanadigan ilova. Oldingi 1.4 dagi guruhlar, sovg'alar va himoya ham shu yerda.</p></div>
     <div class="new-list">
       <div><div class="fi g"><svg><use href="#i-users"/></svg></div><div><b>Guruhlar qayta qurildi</b><span>Taklif havolalari, ommaviy manzil, admin huquqlari, ruxsatlar, sekin rejim, salomlashuv xabari, amallar jurnali.</span></div></div>
       <div><div class="fi"><svg><use href="#i-video"/></svg></div><div><b>Guruh ovozli va video chatlari</b><span>10 kishigacha. Yaratuvchi va adminlar ovozni o'chiradi, chiqaradi, so'z beradi.</span></div></div>
       <div><div class="fi y"><svg><use href="#i-gift"/></svg></div><div><b>1000+ sovg'a</b><span>“Assalomu alaykum”dan VIP kolleksiyagacha. Profil foni, emoji status, kolleksion raqam.</span></div></div>
       <div><div class="fi p"><svg><use href="#i-clip"/></svg></div><div><b>Chatda hamma narsa</b><span>Rasm, video, fayl (50 MB), kamera, audio, joylashuv, so'rovnoma, kontakt va kod.</span></div></div>
       <div><div class="fi r"><svg><use href="#i-devices"/></svg></div><div><b>Yangi qurilma himoyasi</b><span>Boshqa kompyuterdan kirilsa, birinchi qurilmangizga kod va “Bu sizmisiz?” so'rovi keladi.</span></div></div>
-      <div><div class="fi"><svg><use href="#i-search"/></svg></div><div><b>Aniq qidiruv</b><span>Obunalaringiz birinchi chiqadi. Kirill yozuvi va @username bilan ham topadi.</span></div></div>
+      <div><div class="fi"><svg><use href="#i-search"/></svg></div><div><b>Username va bloklash</b><span>@username'ni istalgan payt o'zgartirasiz (band bo'lmasa). Bloklangan odam sizni qidiruvda ham topa olmaydi.</span></div></div>
     </div>
   </div>
 </section>
@@ -166,11 +166,11 @@
     <div class="tbl-wrap"><table class="tbl">
       <tr><th>Parametr</th><th>Windows</th><th>macOS</th></tr>
       <tr><td>Versiya</td><td>Windows 10 / 11 (64-bit, 32-bit, ARM)</td><td>macOS 11 Big Sur va yangisi</td></tr>
-      <tr><td>Protsessor</td><td>x64</td><td>Apple Silicon (M1–M4) va Intel</td></tr>
+      <tr><td>Protsessor</td><td>x64, 32-bit (x86), ARM64</td><td>Apple Silicon (M1–M4) va Intel</td></tr>
       <tr><td>Xotira</td><td>4 GB RAM</td><td>4 GB RAM</td></tr>
-      <tr><td>Disk</td><td>~300 MB</td><td>~300 MB</td></tr>
+      <tr><td>Disk</td><td>~300 MB (o'rnatishda kamida 1 GB bo'sh joy)</td><td>~500 MB</td></tr>
       <tr><td>Fayl</td><td>.exe o'rnatuvchi</td><td>.dmg</td></tr>
-      <tr><td>Yangilanish</td><td colspan="2">Avtomatik — ilova o'zi yangilanadi</td></tr>
+      <tr><td>Yangilanish</td><td colspan="2">Avtomatik — muhim yangilanishlar o'zi o'rnatiladi, dizayn yangilanishida ilova so'raydi</td></tr>
     </table></div>
   </div>
 </section>
@@ -180,7 +180,7 @@
     <div class="sec-head"><span class="kicker">O'rnatish</span><h2>3 daqiqada tayyor</h2></div>
     <div class="os-tabs"><button data-os="win" class="on"><svg><use href="#i-win"/></svg>Windows</button><button data-os="mac"><svg><use href="#i-apple"/></svg>macOS</button></div>
     <div class="steps os-pane" id="pane-win">
-      <div class="step"><div><b>O'rnatuvchini yuklab oling</b><p><a href="#" data-dl="win" style="color:var(--acc)">Forum-Setup.exe</a> faylini yuklab oling. Kompyuteringiz 32-bit yoki ARM bo'lsa (“This app can't run on your PC” chiqsa) — <a href="#" data-dl="win32" style="color:var(--acc)">32-bit versiyani</a> yuklab oling.</p></div></div>
+      <div class="step"><div><b>O'rnatuvchini yuklab oling</b><p><a href="#" data-dl="win" style="color:var(--acc)">Forum-Setup.exe</a> faylini yuklab oling. Fayl ~84 MB bo'lishi kerak. C: diskda kamida 1 GB bo'sh joy bo'lsin. Kompyuteringiz 32-bit bo'lsa — <a href="#" data-dl="win32" style="color:var(--acc)">32-bit versiyani</a> yuklab oling.</p></div></div>
       <div class="step"><div><b>Faylni oching</b><p>Windows “Kompyuteringiz himoyalandi” desa: <b>Batafsil</b> → <b>Baribir ishga tushirish</b>.</p></div></div>
       <div class="step"><div><b>Kiring yoki ro'yxatdan o'ting</b><p>Username va parol bilan. Ilova keyingi yangilanishlarni o'zi o'rnatadi.</p></div></div>
     </div>
@@ -200,7 +200,9 @@
     <details><summary>Boshqa kompyuterdan kirsam nima bo'ladi?</summary><p>Birinchi qurilmangizdagi “Forum” chatiga 5 xonali kod va qurilma ma'lumoti keladi, ilova tepasida “Bu sizmisiz?” so'rovi chiqadi. Kodni yangi qurilmada kiriting yoki eski qurilmada “Ha, bu men” ni bosing.</p></details>
     <details><summary>Sovg'ani qanday olaman?</summary><p>Chatda qisqich belgisi → Sovg'a, yoki profil → Sovg'alar. O'zingizga ham, boshqaga ham yuborishingiz mumkin.</p></details>
     <details><summary>Guruh video chatiga necha kishi qo'shila oladi?</summary><p>Hozircha 10 kishigacha. Chatni yaratuvchi va guruh adminlari boshqaradi.</p></details>
-    <details><summary>Ilovani qanday yangilayman?</summary><p>Hech narsa qilish shart emas — Forum yangilanishni o'zi yuklab, o'rnatadi.</p></details>
+    <details><summary>Ilovani qanday yangilayman?</summary><p>Hech narsa qilish shart emas. Muhim yangilanishlar (yangi funksiya, tuzatish) o'zi o'rnatiladi. Faqat dizayn o'zgarganda Forum "Yangilaysizmi?" deb so'raydi.</p></details>
+    <details><summary>Username'ni o'zgartirsa bo'ladimi?</summary><p>Ha. Profil → Profilni tahrirlash → Username. Yozayotganingizda yashil — bo'sh, qizil — band yoki xato. Yozishmalar, obunachilar va postlar saqlanib qoladi.</p></details>
+    <details><summary>Windows'da “This app can't run on your PC” chiqdi</summary><p>Ko'pincha C: diskda joy tugaganda yangilanish chala qoladi. Diskda kamida 1 GB joy bo'shating, Forum'ni o'chirib (Uninstall), saytdan qayta yuklab o'rnating. Akkaunt va yozishmalar saqlanadi.</p></details>
     <details><summary>Akkauntim bloklandi yoki kira olmayapman</summary><p><a href="support.html">Yordam markazi</a> orqali administratorga yozing — odatda 24 soat ichida javob beriladi.</p></details>
   </div>
 </section>

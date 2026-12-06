@@ -11,6 +11,12 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.token.email.split('@')[0]; }
     function isAdmin() { return signedIn() && request.auth.token.email == 'tolibjon@linktalk.app'; }
+    // yangi handle shu foydalanuvchiga tegishlimi (asl username yoki handles/{h}.key == u)
+    function handleOwned(u, h) {
+      return h is string && h.matches('^[a-z0-9_]{3,20}$')
+        && (h == u || (existsAfter(/databases/$(database)/documents/handles/$(h))
+                       && getAfter(/databases/$(database)/documents/handles/$(h)).data.key == u));
+    }
     function nowMs() { return request.time.toMillis(); }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
     function perksPath(u) { return /databases/$(database)/documents/perks/$(u); }
@@ -28,6 +34,7 @@ service cloud.firestore {
         // o'zi: id/username/createdAt/followersCount ni o'zgartira olmaydi, followingCount faqat ±1
         || (signedIn() && me() == u
             && !changed().hasAny(['id', 'username', 'createdAt', 'followersCount'])
+            && (!changed().hasAny(['handle']) || handleOwned(u, request.resource.data.handle))
             && (!changed().hasAny(['followingCount'])
                 || math.abs(request.resource.data.followingCount - resource.data.get('followingCount', 0)) == 1))
         // boshqalar: faqat followersCount ±1 (obuna bo'lish)
@@ -360,6 +367,31 @@ service cloud.firestore {
     // ---------- Bloklash (faqat egasi o'qiydi/yozadi) ----------
     match /blocks/{u} {
       allow read, write: if signedIn() && me() == u;
+    }
+    // juftlik: {by} {to} ni bloklagan. {to} faqat o'zini bloklaganlarni ko'radi (qidiruvda yashirish uchun)
+    match /blockpairs/{id} {
+      allow read: if signedIn() && (resource.data.to == me() || resource.data.by == me());
+      allow create: if signedIn() && request.resource.data.by == me() && request.resource.data.to is string
+        && request.resource.data.to != me() && id == me() + '_' + request.resource.data.to
+        && request.resource.data.keys().hasOnly(['by', 'to', 'ts']);
+      allow update: if signedIn() && resource.data.by == me() && request.resource.data.by == me()
+        && request.resource.data.to == resource.data.to && request.resource.data.keys().hasOnly(['by', 'to', 'ts']);
+      allow delete: if signedIn() && resource.data.by == me();
+    }
+
+    // ---------- Username xaritasi: handles/{username} = { key } ----------
+    // users/{kalit} ID si o'zgarmaydi; ko'rinadigan username (handle) o'zgarishi mumkin.
+    // Asl username har doim egasiga band bo'lib qoladi.
+    match /handles/{h} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if h.matches('^[a-z0-9_]{3,20}$') && request.resource.data.keys().hasOnly(['key', 'ts'])
+        && ((signedIn() && request.resource.data.key == me()
+             && (h == me() || getAfter(/databases/$(database)/documents/users/$(me())).data.get('handle', '') == h))
+            || (isAdmin() && request.resource.data.key == h));
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.key == me() && h != me()
+        && getAfter(/databases/$(database)/documents/users/$(me())).data.get('handle', '') != h;
     }
 
     // ---------- Guruhlar ----------

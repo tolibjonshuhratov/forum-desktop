@@ -15,6 +15,7 @@ const S = {
   me: null,                 // joriy foydalanuvchi hujjati
   following: new Set(),     // men obuna bo'lganlar
   blocked: new Set(),       // men bloklaganlar
+  blockedBy: new Set(),     // meni bloklaganlar (ular menga ko'rinmaydi)
   users: {},                // username -> user (kesh)
   usersT: {},               // username -> yuklangan vaqt
   tab: 'home',
@@ -79,22 +80,54 @@ function firstUrl(text) { const m = String(text).match(/https?:\/\/[^\s<]+[^\s<.
 /* ---------------- foydalanuvchilar keshi ---------------- */
 async function getUser(username, fresh) {
   if (!username) return null;
+  username = String(username).toLowerCase().replace(/^@/, '');
+  if (HANDLE_KEY[username]) username = HANDLE_KEY[username];
   const c = S.users[username];
   if (c && !fresh && now() - (S.usersT[username] || 0) < 120000) return c;
   try {
     const s = await db.collection('users').doc(username).get();
-    if (!s.exists) return c || null;
+    if (!s.exists) {
+      if (c) return c;
+      // username o'zgartirilgan bo'lishi mumkin: @handle → asl kalit
+      const key = await handleToKey(username);
+      if (key && key !== username) return getUser(key, fresh);
+      return null;
+    }
     S.users[username] = s.data(); S.usersT[username] = now();
+    noteHandle(S.users[username]);
     return S.users[username];
   } catch (e) { return c || null; }
 }
 async function getUsers(list) {
   const uniq = [...new Set(list.filter(Boolean))];
-  await Promise.all(uniq.map(u => getUser(u)));
-  await ensurePerks(uniq);
-  return uniq.map(u => S.users[u]).filter(Boolean);
+  const got = await Promise.all(uniq.map(u => getUser(u)));
+  const out = []; const seen = new Set();
+  got.forEach(u => { if (u && u.username && !seen.has(u.username)) { seen.add(u.username); out.push(u); } });
+  await ensurePerks(out.map(u => u.username));
+  return out;
 }
-function cacheUser(u) { if (u && u.username) { S.users[u.username] = u; S.usersT[u.username] = now(); } }
+/* ---- ko'rinadigan username (@handle) ----
+   users/{kalit} hujjatining ID si (kalit) hech qachon o'zgarmaydi — chat, post, obuna hammasi shunga bog'langan.
+   Foydalanuvchi o'z username'ini o'zgartirsa, u "handle" maydoniga yoziladi va handles/{handle} → {key} xaritasi yaratiladi. */
+const HANDLE_KEY = {};   // handle -> kalit
+function noteHandle(u) { if (u && u.handle && u.username && u.handle !== u.username) HANDLE_KEY[u.handle] = u.username; }
+function handleOf(x) {
+  if (!x) return '';
+  const u = typeof x === 'string' ? (S.users[x] || null) : x;
+  return (u && u.handle) || (typeof x === 'string' ? x : (u && u.username) || '');
+}
+function atHandle(x) { return '@' + handleOf(x); }
+async function handleToKey(h) {
+  h = String(h || '').toLowerCase().replace(/^@/, '');
+  if (!/^[a-z0-9_]{3,20}$/.test(h)) return null;
+  if (HANDLE_KEY[h]) return HANDLE_KEY[h];
+  try {
+    const s = await db.collection('handles').doc(h).get();
+    if (s.exists && s.data().key) { const k = String(s.data().key); if (k !== h) HANDLE_KEY[h] = k; return k; }
+  } catch (e) {}
+  return null;
+}
+function cacheUser(u) { if (u && u.username) { S.users[u.username] = u; S.usersT[u.username] = now(); noteHandle(u); } }
 
 /* ---------------- avatar ---------------- */
 function avatar(u, size, opts) {
@@ -346,7 +379,7 @@ function pickFiles(accept, multiple) {
 }
 
 /* ---------------- sozlamalar (lokal) ---------------- */
-const PREF_DEFAULTS = { theme: 'dark', fsize: 'md', notifMsg: true, notifPost: 'following', notifAct: true, sound: 'forum', askedNotif: false };
+const PREF_DEFAULTS = { glass: true, theme: 'dark', fsize: 'md', notifMsg: true, notifPost: 'following', notifAct: true, sound: 'forum', askedNotif: false };
 function prefKey() { return 'forum_prefs_' + (S.me ? S.me.username : 'guest'); }
 function getPrefs() { try { return { ...PREF_DEFAULTS, ...JSON.parse(localStorage.getItem(prefKey()) || '{}') }; } catch (e) { return { ...PREF_DEFAULTS }; } }
 function setPref(k, v) { const p = getPrefs(); p[k] = v; try { localStorage.setItem(prefKey(), JSON.stringify(p)); } catch (e) {} applyPrefs(); }
@@ -358,6 +391,7 @@ function applyPrefs() {
   document.body.classList.toggle('theme-light', theme === 'light');
   document.body.classList.remove('fs-sm', 'fs-md', 'fs-lg');
   document.body.classList.add('fs-' + p.fsize);
+  document.body.classList.toggle('glass', p.glass !== false);
   if (DESKTOP) DESKTOP.setTheme(theme);
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => { systemDark = e.matches; applyPrefs(); });

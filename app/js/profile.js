@@ -10,15 +10,18 @@ const WORK_STATUS = {
 };
 
 registerView('profile', {
-  title: (u) => (S.me && u === S.me.username) ? 'Profilim' : '@' + (u || ''),
+  title: (u) => (S.me && u === S.me.username) ? 'Profilim' : '@' + handleOf(u || ''),
   async render(username, view) {
     PROF.username = username;
     if (PROF.lastUser !== username) PROF.tab = 'posts';
     PROF.lastUser = username;
     view.innerHTML = `<div class="col"><div class="vhead">${S.history.length && username !== S.me.username ? backBtn() : ''}<h1>${username === S.me.username ? 'Profil' : ''}</h1></div><div id="profBox"><div class="prof-cover"></div><div class="skel-row" style="height:180px;margin-top:20px"></div></div></div>`;
     hydrateIcons(view);
-    const u = await getUser(username, true);
-    if (!u) { $('#profBox').innerHTML = emptyHtml('user', 'Foydalanuvchi topilmadi', `@${username} mavjud emas.`); return; }
+    let u = await getUser(username, true);
+    // meni bloklagan foydalanuvchi menga umuman ko'rinmaydi
+    if (u && S.me && u.username !== S.me.username && S.blockedBy && S.blockedBy.has(u.username)) u = null;
+    if (!u) { $('#profBox').innerHTML = emptyHtml('user', 'Foydalanuvchi topilmadi', `@${esc(username)} mavjud emas.`); return; }
+    if (u.username !== username) { username = u.username; PROF.username = username; PROF.lastUser = username; }
     if (username === S.me.username) S.me = { ...S.me, ...u };
     PERKS[username] && (PERKS[username]._t = 0);
     await ensurePerks([username]);
@@ -61,9 +64,9 @@ function renderProfile(u) {
     </div>
     <div class="prof-info">
       <div class="prof-name">${nameHtml(u, { spark: true })}</div>
-      <div class="prof-handle"><span>@${esc(u.username)}</span><span class="dim">·</span><span class="dim selectable">ID: ${esc(u.id || '—')}</span></div>
+      <div class="prof-handle"><span>@${esc(handleOf(u))}</span><span class="dim">·</span><span class="dim selectable">ID: ${esc(u.id || '—')}</span></div>
       <div class="prof-chips">
-        ${fl ? `<span class="chip">${emojiImg(fl.e)} ${esc(fl.n)}</span>` : ''}
+        ${fl ? `<span class="chip chip-field">${fieldIcon(fl.id)}${esc(fl.n)}</span>` : ''}
         ${u.level && LEVEL_MAP[u.level] ? `<span class="chip">${ico('briefcase')}${esc(LEVEL_MAP[u.level].n)}</span>` : ''}
         ${u.workStatus && WORK_STATUS[u.workStatus] ? `<span class="chip work ${WORK_STATUS[u.workStatus].c}">${u.workStatus === 'open' ? '<i class="pulse-dot"></i>' : ico(WORK_STATUS[u.workStatus].i)}${esc(WORK_STATUS[u.workStatus].n)}</span>` : ''}
         ${prem ? `<span class="chip prem" data-act="psheet" data-kind="emoji" data-u="${esc(u.username)}" style="cursor:pointer">${ico('crown')}Premium</span>` : ''}
@@ -153,7 +156,7 @@ act('follow', async (el) => {
   el.dataset.busy = '1';
   const was = S.following.has(target);
   if (was) {
-    const ok = await confirmDialog({ title: `@${target} obunasini bekor qilasizmi?`, ok: 'Bekor qilish', cancel: 'Yo\'q', danger: true });
+    const ok = await confirmDialog({ title: `@${esc(handleOf(target))} obunasini bekor qilasizmi?`, ok: 'Bekor qilish', cancel: 'Yo\'q', danger: true });
     if (!ok) { delete el.dataset.busy; return; }
   }
   const fRef = db.collection('users').doc(target).collection('followers').doc(S.me.username);
@@ -175,7 +178,7 @@ act('follow', async (el) => {
     if (was) S.following.delete(target); else S.following.add(target);
     const tu = S.users[target]; if (tu) tu.followersCount = Math.max(0, (tu.followersCount || 0) + (was ? -1 : 1));
     S.me.followingCount = Math.max(0, (S.me.followingCount || 0) + (was ? -1 : 1));
-    if (!was) { sendNotif(target, { type: 'follow' }, `follow_${S.me.username}`); toast(`@${target} ga obuna bo'ldingiz`, '', 'ok'); }
+    if (!was) { sendNotif(target, { type: 'follow' }, `follow_${S.me.username}`); toast(`@${handleOf(target)} ga obuna bo'ldingiz`, '', 'ok'); }
     refreshFollowUi(target);
   } catch (e) { console.error(e); toast('Xatolik', 'Obuna amalga oshmadi', 'err'); }
   delete el.dataset.busy;
@@ -229,6 +232,7 @@ function openEditProfile() {
       <div class="edit-av"><div id="edAv">${avatar({ ...u, avatar: st.avatar }, 'lg', { noLink: true })}</div>
         <div class="row gap"><button class="btn btn-soft btn-sm" id="edAvBtn">${ico('image')}Rasm tanlash</button>${st.avatar ? `<button class="btn btn-danger btn-sm" id="edAvDel">O'chirish</button>` : ''}</div></div>
       <label class="fld"><span>Ism</span><input id="edName" maxlength="40" value="${esc(u.name || '')}"></label>
+      <label class="fld"><span>Username</span><div class="inp-at"><b>@</b><input id="edUser" maxlength="20" spellcheck="false" autocomplete="off" value="${esc(handleOf(u))}"></div><small class="fld-hint" id="edUserHint">Lotin harf, raqam va "_" (3–20 belgi). Band bo'lmagan username tanlang.</small></label>
       <label class="fld"><span>Bio <small class="dim" id="edBioCnt"></small></span><textarea id="edBio" maxlength="200" placeholder="O'zingiz haqingizda qisqacha…">${esc(u.bio || '')}</textarea></label>
       <div class="edit-grid">
         <label class="fld"><span>IT soha</span><select id="edField" class="sel-native">${IT_FIELDS.map(f => `<option value="${f.id}" ${u.field === f.id ? 'selected' : ''}>${esc(f.n)}</option>`).join('')}</select></label>
@@ -267,6 +271,25 @@ function openEditProfile() {
     try { const c = await compressImage(f, 400, 0.82); st.avatar = c.dataUrl(); drawAv(); } catch (e) { toast('Rasm ochilmadi', '', 'err'); }
   });
   const del = m.querySelector('#edAvDel'); if (del) del.addEventListener('click', () => { st.avatar = null; drawAv(); del.remove(); });
+  // username: yozish davomida tekshiriladi (yashil — bo'sh, qizil — xato yoki band)
+  const uIn = m.querySelector('#edUser'), uHint = m.querySelector('#edUserHint');
+  const curHandle = handleOf(u);
+  st.handleOk = true;
+  const checkHandle = debounce(async () => {
+    const v = uIn.value;
+    const r = await checkUsernameFree(v, u.username);
+    if (uIn.value !== v) return;
+    st.handleOk = r.ok || v === curHandle;
+    uHint.textContent = v === curHandle ? 'Hozirgi username' : r.text;
+    uHint.className = 'fld-hint ' + (v === curHandle ? '' : r.ok ? 'ok' : r.wait ? '' : 'bad');
+    const wr = uIn.closest('.inp-at'); wr.classList.toggle('inp-bad', v !== curHandle && !r.ok && !r.wait); wr.classList.toggle('inp-ok', v !== curHandle && !!r.ok);
+  }, 400);
+  uIn.addEventListener('input', () => {
+    const c = uIn.value.toLowerCase().replace(/[^a-z0-9_]/g, '');
+    if (c !== uIn.value) uIn.value = c;
+    st.handleOk = false; uHint.textContent = 'Tekshirilmoqda…'; uHint.className = 'fld-hint';
+    checkHandle();
+  });
   m.querySelector('#edSave').addEventListener('click', async () => {
     const name = m.querySelector('#edName').value.trim();
     if (!name) return toast("Ism bo'sh bo'lmasin", '', 'err');
@@ -279,12 +302,73 @@ function openEditProfile() {
       skills: st.skills.slice(0, 12),
       workStatus: m.querySelector('#edWork').value, contact: m.querySelector('#edContact').value.trim().slice(0, 40)
     };
+    const newHandle = uIn.value.trim();
+    if (newHandle !== curHandle && !st.handleOk) return toast('Username mos emas', uHint.textContent || 'Boshqa username tanlang', 'err');
     const btn = m.querySelector('#edSave'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
     try {
+      if (newHandle !== curHandle) { await changeHandle(newHandle); upd.handle = newHandle; }
       await db.collection('users').doc(S.me.username).update(upd);
       Object.assign(S.me, upd); cacheUser(S.me);
       closeModal(); toast('Profil yangilandi', '', 'ok');
       if (S.tab === 'profile') go('profile', S.me.username, { noHistory: true });
-    } catch (e) { console.error(e); btn.disabled = false; btn.textContent = 'Saqlash'; toast('Xatolik', 'Saqlanmadi', 'err'); }
+    } catch (e) {
+      console.error(e); btn.disabled = false; btn.textContent = 'Saqlash';
+      if (e && e.message === 'handle-taken') { st.handleOk = false; uHint.textContent = 'Bu username band'; uHint.className = 'fld-hint bad'; toast('Bu username band', 'Boshqasini tanlang', 'err'); }
+      else toast('Xatolik', 'Saqlanmadi', 'err');
+    }
   });
+}
+
+/* ---- username: tekshirish va o'zgartirish ---- */
+const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
+const RESERVED_HANDLES = new Set(['admin', 'forum', 'support', 'yordam', 'moderator', 'system', 'tizim', 'root', 'null', 'undefined']);
+// natija: { ok, text, wait }
+async function checkUsernameFree(v, myKey) {
+  v = String(v || '').toLowerCase();
+  if (!v) return { ok: false, text: 'Username kiriting' };
+  if (v.length < 3) return { ok: false, text: 'Kamida 3 ta belgi bo\'lsin' };
+  if (!USERNAME_RE.test(v)) return { ok: false, text: 'Faqat lotin harf, raqam va "_" (3–20 belgi)' };
+  if (RESERVED_HANDLES.has(v) && v !== myKey) return { ok: false, text: 'Bu username band' };
+  try {
+    const h = await db.collection('handles').doc(v).get();
+    if (h.exists) return (myKey && h.data().key === myKey) ? { ok: true, text: `@${v} — sizniki` } : { ok: false, text: 'Bu username band' };
+    if (S.me) {
+      // eski akkauntlar handles ro'yxatida hali bo'lmasligi mumkin — users ni ham tekshiramiz
+      const u = await db.collection('users').doc(v).get();
+      if (u.exists && v !== myKey) return { ok: false, text: 'Bu username band' };
+    }
+    return { ok: true, text: `@${v} — bo'sh` };
+  } catch (e) { return { ok: false, wait: true, text: 'Tekshirib bo\'lmadi — internetni tekshiring' }; }
+}
+async function changeHandle(h) {
+  const key = S.me.username, old = S.me.handle || key;
+  if (!USERNAME_RE.test(h)) throw new Error('bad-handle');
+  const hRef = db.collection('handles').doc(h);
+  const uRef = db.collection('users').doc(key);
+  await db.runTransaction(async (tx) => {
+    const hs = await tx.get(hRef);
+    if (hs.exists && hs.data().key !== key) throw new Error('handle-taken');
+    if (h !== key) {
+      const us = await tx.get(db.collection('users').doc(h));
+      if (us.exists) throw new Error('handle-taken');
+    }
+    if (!hs.exists) tx.set(hRef, { key, ts: now() });
+    tx.update(uRef, { handle: h });
+    if (old !== key && old !== h) tx.delete(db.collection('handles').doc(old));
+  });
+  if (old !== key) delete HANDLE_KEY[old];
+  if (h !== key) HANDLE_KEY[h] = key;
+  S.me.handle = h;
+}
+/* har bir foydalanuvchi o'z asl username'ini handles ro'yxatiga yozib qo'yadi (bir marta) */
+async function ensureMyHandle() {
+  if (!S.me) return;
+  const k = 'forum_handle_ok_' + S.me.username;
+  try { if (localStorage.getItem(k)) return; } catch (e) {}
+  try {
+    const r = db.collection('handles').doc(S.me.username);
+    const s = await r.get();
+    if (!s.exists) await r.set({ key: S.me.username, ts: now() });
+    try { localStorage.setItem(k, '1'); } catch (e) {}
+  } catch (e) {}
 }

@@ -124,7 +124,7 @@ function createWindow() {
   win.on('resize', debounce(saveBounds, 400));
   win.on('move', debounce(saveBounds, 400));
 
-  win.on('focus', () => { if (IS_WIN) win.flashFrame(false); win.webContents.send('window-focus', true); });
+  win.on('focus', () => { if (IS_WIN) win.flashFrame(false); win.webContents.send('window-focus', true); setTimeout(() => updater.applyLiveIfIdle(), 1200); });
   win.on('blur', () => { win.webContents.send('window-focus', false); setTimeout(() => updater.applyLiveIfIdle(), 1500); });
   win.on('hide', () => updater.applyLiveIfIdle());
 

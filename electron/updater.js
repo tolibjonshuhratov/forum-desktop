@@ -7,7 +7,7 @@
       foydalanuvchi "Yangilash" ni bosadi → ilova yopiladi, yangilanadi va
       o'zi qayta ochiladi. Windows ham, macOS ham (imzosiz) ishlaydi.
    ===================================================================== */
-const { app, net, Notification } = require('electron');
+const { app, net, Notification, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -61,6 +61,8 @@ async function checkLive() {
   try {
     const manifest = JSON.parse((await fetchBuf(`${site}/live/manifest.json?t=${Date.now()}`)).toString('utf8'));
     if (!manifest.version || !manifest.files) return;
+    // yangilanish turi: 'important' — so'ramasdan o'zi qo'llanadi; 'design' — foydalanuvchidan so'raladi
+    liveState.meta = { type: manifest.type === 'important' ? 'important' : 'design', appVersion: manifest.appVersion || null, note: String(manifest.note || '').slice(0, 300) };
     if (!liveComplete(manifest.files)) { console.warn('[live] to\'liq bo\'lmagan to\'plam — o\'tkazib yuborildi'); return; }
     if (manifest.minShell && cmpVersion(app.getVersion(), manifest.minShell) < 0) return; // katta yangilanish kerak
     const cur = readCurrentLive();
@@ -90,6 +92,9 @@ async function checkLive() {
     fs.renameSync(tmp, dir);
     fs.writeFileSync(path.join(LIVE_DIR(), 'current.json'), JSON.stringify({ version: manifest.version, minShell: manifest.minShell || null, files: manifest.files, at: Date.now() }));
     liveState.pending = manifest.version;
+    liveState.pendingType = liveState.meta.type;
+    liveState.pendingNote = liveState.meta.note;
+    liveState.notified = false;
     // eski versiyalarni tozalash (oxirgi 2 tasi qoladi)
     try {
       const keep = new Set([manifest.version, cur && cur.version]);
@@ -103,12 +108,18 @@ async function checkLive() {
     console.warn('[live]', e.message);
   } finally { liveBusy = false; }
 }
-/* Foydalanuvchi ilovadan foydalanmayotgan bo'lsa — darhol, aks holda xabar berib qo'yamiz */
+/* Muhim yangilanish: foydalanuvchi ilovada bo'lmasa — darhol, ishlayotgan bo'lsa — ilova o'zi
+   bo'sh paytni kutib qo'llaydi (so'ramaydi). Dizayn yangilanishi: hech qachon o'zi qo'llanmaydi —
+   foydalanuvchidan so'raladi; "Keyinroq" desa, keyingi ochilishda o'zi yangi bo'ladi. */
 function applyLiveIfIdle() {
   const w = ctx.getWin();
   if (!liveState.pending || !w || w.isDestroyed()) return;
-  if (!w.isVisible() || !w.isFocused()) applyLive();
-  else send('live-ready', { version: liveState.pending });
+  const type = liveState.pendingType || 'design';
+  const away = !w.isVisible() || !w.isFocused();
+  if (type === 'important' && away) { applyLive(); return; }
+  if (!w.isVisible() || liveState.notified) return;
+  liveState.notified = true;
+  send('live-ready', { version: liveState.pending, type, note: liveState.pendingNote || '' });
 }
 function applyLive() {
   const w = ctx.getWin();
@@ -176,7 +187,10 @@ async function downloadShell(version, asset) {
       if (asset.size && fs.statSync(file + '.part').size !== asset.size) throw new Error('size mismatch');
       fs.renameSync(file + '.part', file);
     }
-    state = { status: 'ready', latest: version, current: app.getVersion(), file };
+    const meta = liveState.meta || {};
+    const type = meta.type === 'important' && meta.appVersion === version ? 'important' : 'design';
+    state = { status: 'ready', latest: version, current: app.getVersion(), file, type };
+    try { fs.writeFileSync(path.join(dir, 'pending.json'), JSON.stringify({ version, file, size: asset.size || 0, type })); } catch (e) {}
     send('update', state);
     const w = ctx.getWin();
     if (Notification.isSupported() && (!w || !w.isFocused())) {
@@ -189,15 +203,73 @@ async function downloadShell(version, asset) {
     send('update', state);
   }
 }
-function installShell() {
+// Windows o'rnatuvchisini xavfsiz ishga tushirish:
+// yashirin PowerShell Forum jarayonlari (asosiy + yordamchi) to'liq yopilishini kutadi,
+// 25 soniyadan keyin ham yopilmaganlarini majburan yopadi, so'ng o'rnatuvchini ochadi.
+// Yo'llar UTF-16 (EncodedCommand) orqali uzatiladi — bo'sh joy va kirill harflari muammo emas.
+function winInstallScript(installer, appDir, pid) {
+  const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
+  return [
+    "$ErrorActionPreference = 'SilentlyContinue'",
+    '$inst = ' + q(installer),
+    '$dir = ' + q(appDir.replace(/[\\/]+$/, '') + '\\'),
+    '$p = Get-Process -Id ' + Number(pid) + ' -ErrorAction SilentlyContinue',
+    'if ($p) { [void]$p.WaitForExit(30000) }',
+    'for ($i = 0; $i -lt 100; $i++) {',
+    '  $left = @(Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($dir, [System.StringComparison]::OrdinalIgnoreCase) })',
+    '  if ($left.Count -eq 0) { break }',
+    '  if ($i -eq 50) { $left | Stop-Process -Force -ErrorAction SilentlyContinue }',
+    '  Start-Sleep -Milliseconds 500',
+    '}',
+    'Start-Sleep -Seconds 1',
+    "Start-Process -FilePath $inst -ArgumentList '/S','--updated','--force-run'"
+  ].join('\r\n');
+}
+function runWinInstaller(file) {
+  const direct = () => spawn(file, ['/S', '--updated', '--force-run'], { detached: true, stdio: 'ignore' }).unref();
+  try {
+    const script = winInstallScript(file, path.dirname(process.execPath), process.pid);
+    const enc = Buffer.from(script, 'utf16le').toString('base64');
+    const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    if (!fs.existsSync(ps)) return direct();
+    const child = spawn(ps, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-EncodedCommand', enc],
+      { detached: true, stdio: 'ignore', windowsHide: true });
+    child.on('error', direct);   // PowerShell ishlamasa — eski usul
+    child.unref();
+  } catch (e) { direct(); }
+}
+function freeBytes(dir) {
+  try { const st = fs.statfsSync(dir); return Number(st.bavail) * Number(st.bsize); } catch (e) { return Infinity; }
+}
+function installShell(auto) {
   if (state.status !== 'ready' || !state.file) return false;
   const file = state.file;
+  if (!fs.existsSync(file)) {
+    // fayl yo'q (masalan antivirus olib tashlagan) — qayta yuklab olamiz
+    state = { status: 'idle' };
+    checkShell(true);
+    return false;
+  }
+  // diskda joy yetmasa o'rnatmaymiz — chala yozilgan Forum.exe ochilmay qoladi
+  const NEED = 450 * 1024 * 1024;
+  const free = freeBytes(IS_WIN ? path.dirname(process.execPath) : app.getPath('userData'));
+  if (free < NEED) {
+    const w = ctx.getWin();
+    const opts = { type: 'warning', title: 'Forum', message: "Diskda joy yetarli emas",
+      detail: `Yangilash uchun kamida 450 MB bo'sh joy kerak, hozir ${Math.max(0, Math.floor(free / 1048576))} MB bor.\n` +
+              "C: diskdan keraksiz fayllarni o'chiring (Yuklab olishlar, Savat), keyin \"Yangilash\" ni qayta bosing.", buttons: ['OK'] };
+    if (w && !w.isDestroyed()) dialog.showMessageBox(w, opts); else dialog.showMessageBox(opts);
+    return false;
+  }
   if (IS_WIN) {
-    // NSIS: jim o'rnatish, tugagach ilovani o'zi ochadi
-    spawn(file, ['/S', '--updated', '--force-run'], { detached: true, stdio: 'ignore' }).unref();
+    // NSIS: jim o'rnatish, tugagach ilovani o'zi ochadi.
+    // Muhim: o'rnatuvchi Forum TO'LIQ yopilgandan keyingina ishga tushadi —
+    // aks holda band (ochiq) Forum.exe ustiga yozilib, fayl buzilib qolishi mumkin.
+    runWinInstaller(file);
   } else if (IS_MAC) {
     const appPath = path.resolve(process.execPath, '../../..'); // .../Forum.app
     if (!appPath.endsWith('.app') || appPath.startsWith('/Volumes/') || appPath.includes('AppTranslocation')) {
+      if (auto === true) return false;   // avtomatik rejimda DMG oynasini ochib yubormaymiz
       // ilova Applications'dan ochilmagan — DMG ni ochib beramiz
       spawn('open', [file], { detached: true, stdio: 'ignore' }).unref();
       return true;
@@ -226,14 +298,35 @@ function installShell() {
   return true;
 }
 
+/* oldingi safar yuklab olingan MUHIM katta yangilanish — ilova ochilganda so'ramasdan o'rnatiladi */
+function pendingShellAtStart() {
+  try {
+    const dir = path.join(app.getPath('userData'), 'updates');
+    const p = JSON.parse(fs.readFileSync(path.join(dir, 'pending.json'), 'utf8'));
+    if (!p || !p.version || cmpVersion(p.version, app.getVersion()) <= 0) { fs.rmSync(path.join(dir, 'pending.json'), { force: true }); return null; }
+    if (!p.file || !fs.existsSync(p.file) || (p.size && fs.statSync(p.file).size !== p.size)) return null;
+    return p;
+  } catch (e) { return null; }
+}
 function init(c) {
   ctx = c;
+  const pend = pendingShellAtStart();
+  if (pend) {
+    state = { status: 'ready', latest: pend.version, current: app.getVersion(), file: pend.file, type: pend.type || 'design' };
+    if (state.type === 'important') {
+      setTimeout(() => {
+        send('update', { ...state, status: 'installing' });
+        setTimeout(() => { if (!installShell(true)) send('update', state); }, 2500);
+      }, 2500);
+    } else setTimeout(() => send('update', state), 3000);
+  }
   setTimeout(() => checkLive(), 4000);
   setInterval(() => checkLive(), 20 * 60 * 1000);
   setTimeout(() => checkShell(false), 9000);
   setInterval(() => checkShell(false), 3 * 60 * 60 * 1000);
 }
 module.exports = {
-  init, resolveIndex, checkLive, checkShell, installShell, applyLive, applyLiveIfIdle,
-  getState: () => ({ shell: state, live: { version: liveState.version, pending: liveState.pending } })
+  init, resolveIndex, checkLive, checkShell, installShell, applyLive, applyLiveIfIdle, winInstallScript,
+  __liveState: () => liveState,
+  getState: () => ({ shell: state, live: { version: liveState.version, pending: liveState.pending, type: liveState.pendingType || null } })
 };
