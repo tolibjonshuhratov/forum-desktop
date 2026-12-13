@@ -177,10 +177,11 @@ async function doRegister() {
         const handleRef = db.collection('handles').doc(username);
         const hs = await tx.get(handleRef);
         if (hs.exists && hs.data().key !== username) throw new Error('username-taken');
-        if (!hs.exists) tx.set(handleRef, { key: username, ts: now() });
         const counterRef = db.collection('meta').doc('userCounter');
         const cs = await tx.get(counterRef);
         const val = (cs.exists ? cs.data().value : 100000) + 1;
+        /* Firestore: hamma o'qishlar yozishlardan OLDIN bo'lishi shart */
+        if (!hs.exists) tx.set(handleRef, { key: username, ts: now() });
         tx.set(counterRef, { value: val }, { merge: true });
         tx.set(userRef, {
           username, id: FORUM_CONFIG.idPrefix + val, name, bio: '', avatar: null, createdAt: now(),

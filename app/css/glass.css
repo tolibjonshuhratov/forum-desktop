@@ -187,3 +187,8 @@ body.glass .inp-at{ border-color:var(--g-bd); }
 @media (prefers-reduced-motion: reduce){
   .big-ico-glow .ico{ animation:none; }
 }
+
+/* ro'yxatdan o'tish 2-qadam: "Orqaga" kichik, "Akkaunt ochish" qolgan joyni oladi */
+#regStep2 .row > .btn-lg{ width:auto; }
+#regStep2 .row > .btn-ghost{ flex:0 0 auto; padding:0 22px; }
+#regStep2 .row > .grow{ flex:1 1 auto; min-width:0; }
